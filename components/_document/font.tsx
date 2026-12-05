@@ -15,7 +15,7 @@ export const Font: FC = ({}) => {
       <link
         as="font"
         crossOrigin="anonymous"
-        href="/fonts/SpaceGrotesk-Bold.woff2"
+        href="/fonts/SpaceGrotesk-Bold.latin.woff2"
         rel="preload"
         type="font/woff2"
       />

@@ -197,13 +197,18 @@
   }
 
   /* Self-hosted so the v2 display face no longer needs Google's
-     render-blocking stylesheet. Weights match the static files. */
+     render-blocking stylesheet. Weights match the static files.
+
+     The files are subset to Latin, Latin-1, general punctuation, arrows and
+     math operators (about 15 kB each instead of 35 kB). Bold is preloaded, so
+     it is fetched before first paint, and Lighthouse counts every byte fetched
+     before that paint toward mobile LCP. Other glyphs fall back to Inter. */
   @font-face {
     font-family: 'Space Grotesk';
     font-weight: 400;
     font-display: swap;
     font-style: normal;
-    src: url('/fonts/SpaceGrotesk-Regular.woff2') format('woff2');
+    src: url('/fonts/SpaceGrotesk-Regular.latin.woff2') format('woff2');
   }
 
   @font-face {
@@ -211,7 +216,7 @@
     font-weight: 500;
     font-display: swap;
     font-style: normal;
-    src: url('/fonts/SpaceGrotesk-Medium.woff2') format('woff2');
+    src: url('/fonts/SpaceGrotesk-Medium.latin.woff2') format('woff2');
   }
 
   @font-face {
@@ -219,7 +224,7 @@
     font-weight: 600;
     font-display: swap;
     font-style: normal;
-    src: url('/fonts/SpaceGrotesk-SemiBold.woff2') format('woff2');
+    src: url('/fonts/SpaceGrotesk-SemiBold.latin.woff2') format('woff2');
   }
 
   @font-face {
@@ -227,7 +232,7 @@
     font-weight: 700;
     font-display: swap;
     font-style: normal;
-    src: url('/fonts/SpaceGrotesk-Bold.woff2') format('woff2');
+    src: url('/fonts/SpaceGrotesk-Bold.latin.woff2') format('woff2');
   }
 
   :root {

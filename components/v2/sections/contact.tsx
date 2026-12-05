@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { FC, FormEvent, ReactNode, useState } from "react";
 import { SOCIAL_ACCOUNTS } from "content/social-accounts";
 import { V2_SECTION_HEADINGS } from "content/v2";
-import { contactSchema, ContactStatus } from "lib/contact-schema";
+import type { ContactStatus } from "lib/contact-schema";
 import { V2Heading, V2Section, V2SectionHeader } from "components/v2/primitives";
 import { V2ContactComposer } from "components/v2/sections/contact.composer";
 import { ContactHoneypot } from "components/contact-honeypot";
@@ -146,6 +146,17 @@ const ContactForm: FC = () => {
     const website = new FormData(event.currentTarget).get("website");
     setStatus("idle");
     setStatusMessage("");
+
+    // zod is ~11 kB gzipped and only needed on submit. A static import put it
+    // in the eager bundle for "/", which Lighthouse counts toward mobile LCP.
+    let contactSchema: typeof import("lib/contact-schema").contactSchema;
+    try {
+      ({ contactSchema } = await import("lib/contact-schema"));
+    } catch {
+      setStatus("error");
+      setStatusMessage("Something went wrong");
+      return;
+    }
 
     const parsed = contactSchema.safeParse({ name, email, message });
     if (!parsed.success) {

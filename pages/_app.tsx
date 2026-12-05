@@ -3,9 +3,6 @@ import { ContextProviders } from "components/_stores/_context-providers";
 import { LoadInitialData } from "components/_stores/_load-initial-data";
 import { PortfolioModeProvider, usePortfolioMode } from "components/_stores/portfolio-mode-context";
 
-import { AmbientMessages } from "components/ambient-messages";
-import { Footer } from "components/layout/footer";
-import { Header } from "components/layout/header";
 import { BatTransition } from "components/batman/bat-transition";
 import { isV2Route } from "components/v2/routes";
 import { SEO } from "content/seo";
@@ -16,6 +13,15 @@ import { useRouter } from "next/router";
 import { FC, PropsWithChildren, useEffect } from "react";
 import "styles/tailwind.css";
 
+/* The v1 chrome is split out of the shared _app chunk. The v2 routes, "/"
+   included, never render it, and every byte of eager JS on "/" counts toward
+   Lighthouse's mobile LCP. Pages that do render it still get it server-side. */
+const Header = dynamic(() => import("components/layout/header").then((mod) => mod.Header));
+const Footer = dynamic(() => import("components/layout/footer").then((mod) => mod.Footer));
+const AmbientMessages = dynamic(
+  () => import("components/ambient-messages").then((mod) => mod.AmbientMessages),
+  { ssr: false }
+);
 const BatmanHeader = dynamic(
   () => import("components/layout/batman-header").then((mod) => mod.BatmanHeader),
   { ssr: false }
