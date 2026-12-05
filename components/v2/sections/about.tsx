@@ -133,10 +133,10 @@ export const V2About: FC = () => {
                 width={2000}
                 height={1500}
                 maxWidth={520}
-                sizes="(min-width: 1000px) 480px, 100vw"
-                preload={index === 0}
-                priority={index === 0}
-                loading={index === 0 ? "eager" : "lazy"}
+                // The deck is below the fold: 480px column from v2md, else the
+                // full width inside the 20px gutters, capped at 520px.
+                sizes="(min-width: 1000px) 480px, (min-width: 560px) 520px, calc(100vw - 40px)"
+                loading="lazy"
                 className={clsx(
                   "absolute left-0 top-0 h-full w-full rounded-[var(--v2-radius-md)] object-cover",
                   // The mount, and the shadow it casts on the print below it:

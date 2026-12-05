@@ -33,6 +33,11 @@ module.exports = withBundleAnalyzer({
   async headers() {
     return [
       {
+        // Self-hosted fonts never change in place; cache them for a year.
+        source: "/fonts/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         source: "/api/:path*",
         headers: [
           { key: "Access-Control-Allow-Credentials", value: "true" },

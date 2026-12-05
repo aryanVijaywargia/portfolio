@@ -196,6 +196,40 @@
     src: url('/fonts/inter-var-latin.woff2') format('woff2');
   }
 
+  /* Self-hosted so the v2 display face no longer needs Google's
+     render-blocking stylesheet. Weights match the static files. */
+  @font-face {
+    font-family: 'Space Grotesk';
+    font-weight: 400;
+    font-display: swap;
+    font-style: normal;
+    src: url('/fonts/SpaceGrotesk-Regular.woff2') format('woff2');
+  }
+
+  @font-face {
+    font-family: 'Space Grotesk';
+    font-weight: 500;
+    font-display: swap;
+    font-style: normal;
+    src: url('/fonts/SpaceGrotesk-Medium.woff2') format('woff2');
+  }
+
+  @font-face {
+    font-family: 'Space Grotesk';
+    font-weight: 600;
+    font-display: swap;
+    font-style: normal;
+    src: url('/fonts/SpaceGrotesk-SemiBold.woff2') format('woff2');
+  }
+
+  @font-face {
+    font-family: 'Space Grotesk';
+    font-weight: 700;
+    font-display: swap;
+    font-style: normal;
+    src: url('/fonts/SpaceGrotesk-Bold.woff2') format('woff2');
+  }
+
   :root {
     --color-bg: 255 255 255;
     --color-bg-dark: 14 19 31;
