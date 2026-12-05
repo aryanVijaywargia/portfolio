@@ -10,11 +10,14 @@ export const Font: FC = ({}) => {
         rel="preload"
         type="font/woff2"
       />
-      <link rel="preconnect" href="https://fonts.googleapis.com" />
-      <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      {/* Space Grotesk is self-hosted (@font-face in styles/tailwind.css).
+          Bold sets the hero heading, so fetch it before the CSS asks. */}
       <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet"
+        as="font"
+        crossOrigin="anonymous"
+        href="/fonts/SpaceGrotesk-Bold.woff2"
+        rel="preload"
+        type="font/woff2"
       />
     </>
   );
