@@ -2,6 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import { FC } from "react";
 import { V2_HERO, V2_NAV, V2_NAV_HOME, V2_NAV_RESUME } from "content/v2";
+import { usePagePath } from "lib/page-path";
 
 type V2MobileNavPanelProps = {
   open: boolean;
@@ -78,6 +79,7 @@ export const V2MobileNavPanel: FC<V2MobileNavPanelProps> = ({
   resumeHref,
   scrollToSection,
 }) => {
+  const pagePath = usePagePath();
   const rowCount = SECTION_ROWS.length + 1;
 
   /**
@@ -123,7 +125,7 @@ export const V2MobileNavPanel: FC<V2MobileNavPanelProps> = ({
       <section className="v2-scrollbar-none mt-28 max-h-[calc(100vh-7rem)] overflow-y-auto px-[var(--v2-gutter)] py-8">
         <nav className="relative flex flex-col gap-6">
           {SECTION_ROWS.map(({ id, label, alt, Icon }, index) => (
-            <Link key={id} href={`#${id}`}>
+            <Link key={id} href={`${pagePath}#${id}`}>
               <a
                 aria-current={activeId === id ? "location" : undefined}
                 onClick={(event) => {

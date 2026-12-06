@@ -5,6 +5,7 @@ import { SiGithub } from "@react-icons/all-files/si/SiGithub";
 import { DogIcon } from "components/icons/dog-icon";
 import { useOpenChatbot } from "components/v2/use-open-chatbot";
 import { V2_NAV } from "content/v2";
+import { usePagePath } from "lib/page-path";
 import { useV2Variant } from "components/v2/variant";
 import { V2_CONTROL_CLASS } from "components/v2/primitives";
 import { V2Brand } from "components/v2/brand";
@@ -27,6 +28,8 @@ export const V2Header: FC = () => {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const openChatbot = useOpenChatbot();
+  // Explicit, so next/link never resolves the hashes against a raw "/index" asPath.
+  const pagePath = usePagePath();
   // Carries the skin across to pages that are shared with "/".
   const resumeHref = `/resume?theme=${useV2Variant()}`;
   const { isVisible, activeId, scrollToSection } = useHeaderReveal({
@@ -52,7 +55,7 @@ export const V2Header: FC = () => {
       }}
     >
       <div className="relative z-50 mx-auto flex h-[var(--v2-header-h)] max-w-[var(--v2-max-w)] items-center gap-3 px-[var(--v2-gutter)] v2md:gap-4">
-        <Link href="#top">
+        <Link href={`${pagePath}#top`}>
           <a
             className="group/brand z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center text-[rgb(var(--v2-fg))]"
             aria-label="Back to top"
@@ -66,7 +69,7 @@ export const V2Header: FC = () => {
             const isActive = activeId === id;
             const isExpanded = isActive || hoveredId === id;
             return (
-              <Link key={id} href={`#${id}`}>
+              <Link key={id} href={`${pagePath}#${id}`}>
                 <a
                   aria-current={isActive ? "location" : undefined}
                   onClick={(event) => {

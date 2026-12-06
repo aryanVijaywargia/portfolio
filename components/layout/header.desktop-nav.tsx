@@ -2,6 +2,7 @@ import clsx from "clsx";
 
 import { HEADER } from "content/layout";
 import { useRouter } from "next/router";
+import { pagePathFromAsPath } from "lib/page-path";
 import { FC, useState, useEffect, useRef, useCallback } from "react";
 
 export const DesktopNav: FC = () => {
@@ -11,7 +12,7 @@ export const DesktopNav: FC = () => {
 
   useEffect(() => {
     const sectionIds = ["about", "experience", "portfolio", "contact"];
-    const currentPath = router.asPath.split(/[#?]/)[0];
+    const currentPath = pagePathFromAsPath(router.asPath);
 
     if (currentPath !== "/") {
       setActiveSection(currentPath);
@@ -130,7 +131,7 @@ export const DesktopNav: FC = () => {
           const isHashLink = link.href.startsWith("/#");
           const isActive = isHashLink
             ? activeSection === link.href
-            : activeSection === link.href || router.asPath.split(/[#?]/)[0] === link.href;
+            : activeSection === link.href || pagePathFromAsPath(router.asPath) === link.href;
           const Icon = link.Icon;
           return (
             <a
