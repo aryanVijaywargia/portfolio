@@ -84,11 +84,14 @@ const AppShell: FC<{ pageProps: any; Component: any }> = ({ pageProps, Component
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Initial scroll restoration runs in an inline <script> in _document.tsx
-    // before first paint to avoid the landing-page flash. This effect only
-    // wires up the save-on-unload side so the inline script has data to read.
+    // Initial scroll restoration runs in an inline <script> after <Main /> in
+    // _document.tsx. This effect only wires up the save-on-unload side so the
+    // inline script has data to read. The top of the page needs no restore,
+    // so a position of 0 clears the entry instead of saving it.
     const saveScroll = () => {
-      sessionStorage.setItem(`scrollPos:${window.location.pathname}`, String(window.scrollY));
+      const key = `scrollPos:${window.location.pathname}`;
+      if (window.scrollY > 0) sessionStorage.setItem(key, String(window.scrollY));
+      else sessionStorage.removeItem(key);
     };
     window.addEventListener("pagehide", saveScroll);
     return () => {
