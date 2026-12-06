@@ -30,12 +30,6 @@ module.exports = withBundleAnalyzer({
       "via.placeholder.com",
     ],
   },
-  async redirects() {
-    return [
-      // pages/index.tsx also answers at /index. Keep one URL for the home page.
-      { source: "/index", destination: "/", permanent: true },
-    ];
-  },
   async headers() {
     return [
       {
