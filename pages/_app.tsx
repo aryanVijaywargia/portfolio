@@ -6,6 +6,7 @@ import { PortfolioModeProvider, usePortfolioMode } from "components/_stores/port
 import { BatTransition } from "components/batman/bat-transition";
 import { isV2Route } from "components/v2/routes";
 import { SEO } from "content/seo";
+import { pagePathFromAsPath } from "lib/page-path";
 import dynamic from "next/dynamic";
 import { DefaultSeo } from "next-seo";
 import { AppProps } from "next/app";
@@ -49,7 +50,7 @@ const AppShell: FC<{ pageProps: any; Component: any }> = ({ pageProps, Component
   const isBatman = router.pathname === "/batman";
   // These pages supply their own chrome. Client errors retain the original route.
   const isV2 = isV2Route(router.pathname) || Component.hasOwnChrome;
-  const canonicalPath = router.asPath.split(/[?#]/)[0] || "/";
+  const canonicalPath = pagePathFromAsPath(router.asPath);
 
   // Resume is shared by the portfolio variants. Graphite is the public default,
   // while a themed link can explicitly keep Signal's palette.

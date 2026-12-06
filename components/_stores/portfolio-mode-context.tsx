@@ -1,4 +1,5 @@
 import { useRouter } from "next/router";
+import { normalizeAsPath } from "lib/page-path";
 import { createContext, FC, PropsWithChildren, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
 type PortfolioMode = "default" | "batman";
@@ -58,7 +59,7 @@ export const PortfolioModeProvider: FC<PropsWithChildren> = ({ children }) => {
     setShowTransition(true);
 
     try {
-      sessionStorage.setItem(RETURN_PATH_KEY, router.asPath);
+      sessionStorage.setItem(RETURN_PATH_KEY, normalizeAsPath(router.asPath));
     } catch {
       // sessionStorage unavailable
     }
