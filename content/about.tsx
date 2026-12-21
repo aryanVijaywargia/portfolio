@@ -3,7 +3,6 @@ import Aryan2 from "../public/images/about/aryan-2.jpg";
 import Aryan3 from "../public/images/about/aryan-3.jpg";
 import Aryan4 from "../public/images/about/aryan-4.jpg";
 import Aryan5 from "../public/images/about/aryan-5.jpg";
-import Aryan6 from "../public/images/about/aryan-6.jpg";
 
 const getExperienceYearsSince = (startDate: Date) => {
   const now = new Date();
@@ -112,11 +111,6 @@ export const ABOUT = {
       src: Aryan5,
       alt: "Aryan trekking in the Himalayas, Nepal",
       tooltip: "The mountains carried this picture.",
-    },
-    {
-      src: Aryan6,
-      alt: "Aryan Vijaywargia portrait",
-      tooltip: "hehe",
     },
   ],
 };
