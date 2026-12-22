@@ -42,6 +42,23 @@ export const wheelArches =
       body(x, y, z)
     );
 
+/** Share of the usual steps that shapes take while a simpler model is drawn. */
+let share = 1;
+export const sketch = <T>(draw: () => T) => {
+  share = 0.45;
+  try {
+    return draw();
+  } finally {
+    share = 1;
+  }
+};
+export const sketching = () => share < 1;
+/** The number of steps for the model being drawn, and never under `least` for a simpler one. */
+export const fewer = (steps: number, least = 1) =>
+  sketching() ? Math.max(Math.min(steps, least), Math.round(steps * share)) : steps;
+/** Coarse faces cut corners, so what lies on them needs more room. */
+const SKETCH_LIFT = 0.018;
+
 const FAR = 8;
 /** How far a ray from inside travels before it leaves the solid. */
 const leave = (field: Field, from: THREE.Vector3, way: THREE.Vector3) => {
@@ -134,7 +151,8 @@ type HullOptions = {
 
 /** Skins a solid with rays from its lengthwise axis. */
 export const hull = (field: Field, { axis, steps, arc = [0, 1], length, both }: HullOptions) => {
-  const [along, around] = steps;
+  const along = fewer(steps[0], length ? 1 : 3);
+  const around = fewer(steps[1], 6);
   const from = new THREE.Vector3(...axis);
   const way = new THREE.Vector3(0, 0, 1);
   const front = axis[2] + leave(field, from, way);
@@ -183,8 +201,8 @@ export const panel = (field: Field, options: PanelOptions) => {
     back: new THREE.Vector3(0, 0, -1),
     top: new THREE.Vector3(0, 1, 0),
   }[facing];
-  const rows = span(v[0], v[1], steps[1]).map((b0) =>
-    span(u[0], u[1], steps[0]).map((a0) => {
+  const rows = span(v[0], v[1], fewer(steps[1], 4)).map((b0) =>
+    span(u[0], u[1], fewer(steps[0], 3)).map((a0) => {
       const [a, b] = skew?.(a0, b0) ?? [a0, b0];
       const from =
         facing === "top"
@@ -208,7 +226,8 @@ export const panel = (field: Field, options: PanelOptions) => {
     })
   );
   const normals = rows.map((row) => row.map((p) => slope(field, p)));
-  rows.forEach((row, j) => row.forEach((p, i) => p.addScaledVector(normals[j][i], lift)));
+  const height = lift && sketching() ? lift + SKETCH_LIFT : lift;
+  rows.forEach((row, j) => row.forEach((p, i) => p.addScaledVector(normals[j][i], height)));
   return mesh(rows, normals, both);
 };
 
@@ -223,5 +242,5 @@ export const pipe = (points: Vec3[], radius: number, steps = 1, sides = 7) => {
     spots.length === 2
       ? new THREE.LineCurve3(spots[0], spots[1])
       : new THREE.CatmullRomCurve3(spots, false, "centripetal");
-  return new THREE.TubeGeometry(path, steps, radius, sides);
+  return new THREE.TubeGeometry(path, fewer(steps, 3), radius, fewer(sides, 3));
 };

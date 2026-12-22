@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { PALETTE, solidMaterial } from "../materials";
+import { PALETTE, solidMaterial, sunTimes } from "../materials";
 import type { QualityPreset } from "../quality";
 import { SKY_GLSL } from "../sky";
 import { ALONG } from "./batch";
@@ -38,6 +38,12 @@ export const createUniforms = (textures: {
   shadeBounds: { value: new THREE.Vector4(0, 0, 1, 1) },
 });
 
+/** Metres from the player over which the baked shadows take over from the shadow map. */
+export const bakedReach = ({ shadowSpan }: QualityPreset) => [
+  shadowSpan * 0.42 * 0.72,
+  shadowSpan * 0.42,
+];
+
 type Shader = THREE.WebGLProgramParametersWithUniforms;
 type Parts = {
   /** Vertex code after the world position `vCity` and normal `vFacing` are known. */
@@ -58,7 +64,7 @@ type Parts = {
 const dress = (shader: Shader, uniforms: CityUniforms, preset: QualityPreset, parts: Parts) => {
   Object.assign(shader.uniforms, uniforms);
   const varyings = `varying vec3 vCity;\nvarying vec3 vFacing;\n${parts.declare ?? ""}`;
-  const span = (preset.shadowSpan * 0.42).toFixed(1);
+  const [bakedFrom, bakedTo] = bakedReach(preset).map((metres) => metres.toFixed(1));
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", `#include <common>\n${varyings}\nuniform float time;`)
     .replace(
@@ -94,7 +100,7 @@ const dress = (shader: Shader, uniforms: CityUniforms, preset: QualityPreset, pa
         ${
           preset.shadowMapSize
             ? `float away = distance(p.xz, focus);
-        return mix(1.0, open, smoothstep(${span} * 0.72, ${span}, away));`
+        return mix(1.0, open, smoothstep(${bakedFrom}, ${bakedTo}, away));`
             : "return open;"
         }
       }
@@ -117,14 +123,7 @@ const dress = (shader: Shader, uniforms: CityUniforms, preset: QualityPreset, pa
       "#include <normal_fragment_maps>",
       "normal = normalize(normal + (viewMatrix * vec4(cityBump, 0.0)).xyz);"
     )
-    .replace(
-      "#include <lights_fragment_begin>",
-      THREE.ShaderChunk.lights_fragment_begin.replace(
-        "getDirectionalLightInfo( directionalLight, directLight );",
-        `getDirectionalLightInfo( directionalLight, directLight );
-        directLight.color *= openSun(vCity, normalize(vFacing));`
-      )
-    )
+    .replace("#include <lights_fragment_begin>", sunTimes("openSun(vCity, normalize(vFacing))"))
     .replace(
       "#include <aomap_fragment>",
       /* glsl */ `

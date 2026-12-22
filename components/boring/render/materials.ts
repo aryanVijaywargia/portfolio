@@ -2,7 +2,6 @@ import * as THREE from "three";
 
 /** Golden-hour palette: muted, so light and sky carry the colour. See docs/boring/plan.md. */
 export const PALETTE = {
-  ink: "#17181d",
   paper: "#f1e9d8",
   mustard: "#e0a83a",
   coral: "#c8604f",
@@ -58,6 +57,14 @@ export const solidMaterial = (options: THREE.MeshStandardMaterialParameters = {}
   return material;
 };
 
+/** Three.js's lighting with the sun dimmed by `share`, a GLSL expression from 0 to 1. */
+export const sunTimes = (share: string) =>
+  THREE.ShaderChunk.lights_fragment_begin.replace(
+    "getDirectionalLightInfo( directionalLight, directLight );",
+    `getDirectionalLightInfo( directionalLight, directLight );
+    directLight.color *= ${share};`
+  );
+
 export type Transform = {
   at?: [number, number, number];
   /** Euler angles in radians, XYZ order. */
@@ -77,6 +84,10 @@ export class SolidBuilder {
   private surfaces: number[] = [];
   private origin = new THREE.Matrix4();
   private current = MATTE;
+
+  get vertices() {
+    return this.position.length / 3;
+  }
 
   /** Places everything added afterwards relative to this transform. */
   setOrigin(x = 0, y = 0, z = 0, heading = 0) {

@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { ADULT_LOOKS } from "lib/boring/sim/pedestrians";
 
 import { armWith, band, hair, hands, head, ribbon, shoes, SIDES, top, trousers, type Detail } from "./anatomy";
-import { BodyBuilder, rigid, skirt, smooth, torso, type Tint } from "./body-builder";
+import { BodyBuilder, type Cut, rigid, skirt, smooth, torso, type Tint } from "./body-builder";
 import type { Side } from "./skeleton";
 
 const coarse = { detail: "coarse" } as const;
@@ -188,8 +188,7 @@ const plait = (b: BodyBuilder, x: number, from: number, to: number) =>
     }
   );
 
-const kurta = () => {
-  const b = new BodyBuilder();
+const kurta = (b: BodyBuilder) => {
   trousers(b, { ...coarse, slim: 0.012, under: true });
   top(b, { ...coarse, tint: "main", hem: 0.52, weights: skirt, flare: 0.035, loose: 0.013 });
   collar(b, "main", "coarse");
@@ -206,11 +205,9 @@ const kurta = () => {
   plain(b, "wrist");
   head(b, "coarse");
   hair(b, coarse);
-  return b;
 };
 
-const shirt = () => {
-  const b = new BodyBuilder();
+const shirt = (b: BodyBuilder) => {
   trousers(b, coarse);
   top(b, { ...coarse, tint: "main", hem: 0.82, weights: skirt, flare: 0.012, loose: 0.012 });
   collar(b, "main", "coarse");
@@ -222,11 +219,9 @@ const shirt = () => {
   plain(b, "elbow");
   head(b, "coarse");
   hair(b, coarse);
-  return b;
 };
 
-const saree = () => {
-  const b = new BodyBuilder();
+const saree = (b: BodyBuilder) => {
   b.tube(
     [
       [0.045, 0.2, 0.185, 0.19],
@@ -279,11 +274,9 @@ const saree = () => {
   head(b, "coarse");
   hair(b, { ...coarse, part: true, nape: 1.51 });
   bun(b);
-  return b;
 };
 
-const salwar = () => {
-  const b = new BodyBuilder();
+const salwar = (b: BodyBuilder) => {
   trousers(b, { ...coarse, under: true });
   top(b, {
     ...coarse,
@@ -314,11 +307,9 @@ const salwar = () => {
   head(b, "coarse");
   hair(b, { ...coarse, part: true, nape: 1.51 });
   plait(b, 0, 1.58, 1.12);
-  return b;
 };
 
-const office = () => {
-  const b = new BodyBuilder();
+const office = (b: BodyBuilder) => {
   trousers(b, { ...coarse, slim: 0.004 });
   top(b, {
     ...coarse,
@@ -385,11 +376,9 @@ const office = () => {
       relief: "hair",
     }
   );
-  return b;
 };
 
-const student = () => {
-  const b = new BodyBuilder();
+const student = (b: BodyBuilder) => {
   trousers(b, coarse);
   top(b, { ...coarse, tint: "main", hem: 0.84, weights: skirt, flare: 0.01, loose: 0.012 });
   collar(b, "main", "coarse");
@@ -408,11 +397,9 @@ const student = () => {
   head(b, "coarse");
   hair(b, { ...coarse, part: true, nape: 1.52 });
   SIDES.forEach((side) => plait(b, side * 0.07, 1.57, 1.3));
-  return b;
 };
 
-const cap = () => {
-  const b = new BodyBuilder();
+const cap = (b: BodyBuilder) => {
   trousers(b, coarse);
   top(b, { ...coarse, tint: "main", hem: 0.85, weights: skirt, flare: 0.006, loose: 0.012 });
   band(b, {
@@ -440,11 +427,9 @@ const cap = () => {
     { tint: "second", weights: inHead, around: 14, along: 6, relief: "cloth" }
   );
   b.ball([0, 1.664, 0.125], [0.068, 0.007, 0.068], 10, 3, { tint: "second", weights: inHead });
-  return b;
 };
 
-const turban = () => {
-  const b = new BodyBuilder();
+const turban = (b: BodyBuilder) => {
   trousers(b, coarse);
   top(b, { ...coarse, tint: "main", hem: 0.82, weights: skirt, flare: 0.012, loose: 0.014 });
   collar(b, "main", "coarse");
@@ -471,11 +456,9 @@ const turban = () => {
       },
     }
   );
-  return b;
 };
 
-const elder = () => {
-  const b = new BodyBuilder();
+const elder = (b: BodyBuilder) => {
   trousers(b, { ...coarse, slim: 0.012, under: true });
   top(b, { ...coarse, tint: "main", hem: 0.48, weights: skirt, flare: 0.04, loose: 0.012 });
   // A shawl round the shoulders, open in front.
@@ -497,11 +480,9 @@ const elder = () => {
   plain(b, "wrist");
   head(b, "coarse");
   hair(b, { ...coarse, thickness: 0.012 });
-  return b;
 };
 
-const helmet = () => {
-  const b = new BodyBuilder();
+const helmet = (b: BodyBuilder) => {
   trousers(b, coarse);
   top(b, { ...coarse, tint: "main", hem: 0.84, weights: skirt, flare: 0.012, loose: 0.013 });
   collar(b, "main", "coarse");
@@ -528,12 +509,10 @@ const helmet = () => {
     ],
     { tint: "#1c2228", weights: inHead, around: 14, along: 4, roughness: 0.12 }
   );
-  return b;
 };
 
 /** Aryan: a teal jacket over a grey hood, and the only mustard backpack in town. */
-const aryan = () => {
-  const b = new BodyBuilder();
+const aryan = (b: BodyBuilder) => {
   const fine = { detail: "fine" } as const;
   trousers(b, fine);
   shoes(b, "fine", "#e9e4d8");
@@ -598,7 +577,6 @@ const aryan = () => {
   backpack(b, "#c98a2b", "fine");
   head(b, "fine");
   hair(b, { ...fine, thickness: 0.02, quiff: 0.012 });
-  return b;
 };
 
 export const OUTFITS = {
@@ -616,8 +594,9 @@ export const OUTFITS = {
 };
 export type OutfitId = keyof typeof OUTFITS;
 
-export const outfitGeometry = (id: OutfitId) => {
-  const b = OUTFITS[id]();
+export const outfitGeometry = (id: OutfitId, cut?: Cut) => {
+  const b = new BodyBuilder(cut);
+  OUTFITS[id](b);
   carried(b);
   return b.build();
 };
@@ -859,6 +838,28 @@ export const riderLook = (value: number, outfit: "shirt" | "helmet", shirtHex?: 
     build: between([-0.006, 0.018], 8),
     height: between([0.96, 1.02], 7),
   };
+};
+
+/** The outlines that people are told apart by from far away and in shadows. */
+export type Outline = "shirt" | "kurta" | "office";
+const LONG: OutfitId[] = ["kurta", "saree", "salwar", "elder"];
+export const outlineOf = (id: OutfitId): Outline => {
+  if (id === "office") return id;
+  return LONG.includes(id) ? "kurta" : "shirt";
+};
+
+const HATS: OutfitId[] = ["cap", "turban", "helmet"];
+/** The colours of an outfit when it is drawn as a mere outline. */
+export const outlineColors = ({ outfit, colors }: Look) => {
+  const [main, second, skin, own, legs, feet] = colors;
+  return [
+    main,
+    second,
+    skin,
+    HATS.includes(outfit) ? second : own,
+    outfit === "saree" ? main : legs,
+    feet,
+  ];
 };
 
 export const ARYAN: Look = {

@@ -2,7 +2,8 @@ import * as THREE from "three";
 
 import type { Vec3 } from "lib/boring/contract";
 
-import { SolidBuilder } from "../materials";
+import { SolidBuilder, type Transform } from "../materials";
+import { fewer, sketching } from "./shapes";
 
 /** What a vertex belongs to. The shader moves and lights each part per instance. */
 export const PART = {
@@ -44,12 +45,38 @@ export const COLORS = {
   plate: "#e9e6da",
 } as const;
 
+const SMALL = 0.16;
+const THIN = 0.03;
+
+/** Leaves out what could not be made out from where the simpler models are used. */
+class SketchBuilder extends SolidBuilder {
+  add(source: THREE.BufferGeometry, color: string, transform?: Transform) {
+    source.computeBoundingBox();
+    const { x, y, z } = source.boundingBox!.getSize(new THREE.Vector3());
+    const [, middle, longest] = [x, y, z].sort((a, b) => a - b);
+    return longest < SMALL || middle < THIN ? this : super.add(source, color, transform);
+  }
+
+  cylinder(
+    top: number,
+    bottom: number,
+    height: number,
+    sides: number,
+    color: string,
+    transform?: Transform
+  ) {
+    return super.cylinder(top, bottom, height, fewer(sides, 8), color, transform);
+  }
+}
+
 /** Gathers the parts of one kind of vehicle into a single geometry. */
 export class Assembly {
   private readonly pieces: { part: Part; pivot: Vec3; builder: SolidBuilder }[] = [];
 
   part(part: Part, finish: Finish, pivot: Vec3 = [0, 0, 0]) {
-    const builder = new SolidBuilder().setSurface(...FINISH[finish]);
+    // Lamps are small but glow, so they stay.
+    const Builder = sketching() && finish !== "lamp" ? SketchBuilder : SolidBuilder;
+    const builder = new Builder().setSurface(...FINISH[finish]);
     this.pieces.push({ part, pivot, builder });
     return builder;
   }
@@ -100,6 +127,21 @@ export const addWheel = (assembly: Assembly, options: WheelOptions) => {
   const { part, at, radius, width, side, spokes, rim = COLORS.alloy } = options;
   const half = width / 2;
   const inner = radius * 0.66;
+  if (sketching()) {
+    // Spokes and the dark between them, run together.
+    const spun = `#${new THREE.Color(rim).multiplyScalar(0.4).getHexString()}`;
+    const builder = assembly.part(part, "rubber", at);
+    builder.cylinder(radius, radius, width, 22, COLORS.rubber, {
+      at,
+      rotate: [0, 0, Math.PI / 2],
+    });
+    (side ? [side] : [1, -1]).forEach((s) =>
+      builder.add(new THREE.CircleGeometry(inner, 8).rotateY((s * Math.PI) / 2), spun, {
+        at: [at[0] + s * (half + 0.006), at[1], at[2]],
+      })
+    );
+    return;
+  }
   const tread: [number, number][] = [
     [inner, -half * 0.8],
     [radius * 0.88, -half],
@@ -197,6 +239,7 @@ export const addText = (
   at: Vec3,
   yaw: number
 ) => {
+  if (sketching()) return;
   const widths = [...text].map((c) => GLYPHS[c][0].length + (isLatin(c) ? 1 : 0));
   const total = widths.reduce((sum, width) => sum + width, 0);
   let start = -total / 2;

@@ -55,6 +55,23 @@ export const smooth = (from: number, to: number, value: number) => {
   return t * t * (3 - 2 * t);
 };
 
+/** How far a body is simplified for the distance. */
+export type Cut = {
+  /** Share of the usual number of steps around and along each part. */
+  share: number;
+  /** Fewer corners make a part look thinner; true widens it again by as much. */
+  widen: boolean;
+};
+const WHOLE: Cut = { share: 1, widen: false };
+/** Simplified bodies leave out parts smaller than this, such as fingers and eyes. */
+const SMALLEST = 0.1;
+
+/** Width of a polygon seen from all sides, as a share of its circle's. */
+const girthOf = (corners: number) => (corners * Math.sin(Math.PI / corners)) / Math.PI;
+
+const box = new THREE.Box3();
+const extent = new THREE.Vector3();
+
 /** Merges smooth, skinned surfaces into one indexed geometry. */
 export class BodyBuilder {
   private readonly position: number[] = [];
@@ -66,13 +83,17 @@ export class BodyBuilder {
   private readonly blend: number[] = [];
   private readonly index: number[] = [];
 
-  get triangles() {
-    return this.index.length / 3;
-  }
+  constructor(private readonly cut = WHOLE) {}
 
   /** A closed tube through the rings, smoothed along its length. */
   tube(rings: Ring[], options: TubeOptions) {
-    const { around, along, square = 1, bulge, place } = options;
+    const { square = 1, bulge, place } = options;
+    const { share, widen } = this.cut;
+    const fewer = (steps: number, least: number) =>
+      share < 1 ? Math.max(Math.min(steps, least), Math.round(steps * share)) : steps;
+    const around = fewer(options.around, 4);
+    const along = fewer(options.along, 3);
+    const swell = widen ? girthOf(options.around) / girthOf(around) : 1;
     const rows: THREE.Vector3[][] = [];
     for (let j = 0; j <= along; j += 1) {
       const t = j / along;
@@ -83,17 +104,22 @@ export class BodyBuilder {
         const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
         const extra = bulge?.(angle, t, y) ?? 0;
         const point = new THREE.Vector3(
-          x + Math.sign(cos) * Math.abs(cos) ** (1 / square) * (Math.max(0, wide) + extra),
+          x + Math.sign(cos) * Math.abs(cos) ** (1 / square) * (Math.max(0, wide) + extra) * swell,
           y,
           z +
             Math.sign(sin) *
               Math.abs(sin) ** (1 / square) *
-              (Math.max(0, sin > 0 ? front : back) + extra)
+              (Math.max(0, sin > 0 ? front : back) + extra) *
+              swell
         );
         place?.(point);
         row.push(point);
       }
       rows.push(row);
+    }
+    if (share < 1) {
+      const { x, y, z } = box.setFromPoints(rows.flat()).getSize(extent);
+      if (Math.max(x, y, z) < SMALLEST) return this;
     }
     return this.sheet(rows, options);
   }

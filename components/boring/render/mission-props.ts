@@ -2,6 +2,7 @@ import type { PropView } from "lib/boring/contract";
 import * as THREE from "three";
 
 import { PALETTE, SolidBuilder, solidMaterial } from "./materials";
+import { castPart, view } from "./view";
 
 type Holder = { x: number; z: number; heading: number; vehicle: object | null };
 
@@ -13,13 +14,20 @@ export type MissionPropsHandle = {
 };
 
 const RING_RADIUS = 1.7;
+/** Metres past which a folder is too small to notice. */
+const FOLDER_REACH = 120;
 /** Carried things sit this far in front of whoever holds them. */
 const HAND = { ahead: 0.36, side: 0.17, up: 1.08 };
 
 const CLOTHS = ["#8e3a2d", "#2f5f59", "#a9782e", "#38537a", "#7a4059", "#4f6a3a"];
 const COVERS = ["#7c2f28", "#2f4f6b", "#4d6b45", "#a97a34", "#5b3b58", "#c4b596"];
 
-/** Counter, posts and a cloth roof with a scalloped edge: 2.3 m wide, 1.1 m deep. */
+type Stall = { geometry: THREE.BufferGeometry; /** Vertices without the wares. */ bare: number };
+
+/**
+ * Counter, posts and a cloth roof with a scalloped edge: 2.3 m wide, 1.1 m deep. Every stall
+ * starts with it.
+ */
 const booth = (b: SolidBuilder, cloth: string) => {
   b.setSurface(0.85);
   b.box([2.2, 0.82, 0.72], "#6d4c33", { at: [0, 0.41, 0.1] });
@@ -49,9 +57,10 @@ const bulb = (b: SolidBuilder) => {
   b.sphere(0.05, "#fff0cf", { at: [0, 1.92, 0.2] });
 };
 
-const chaiStall = () => {
+const chaiStall = (): Stall => {
   const b = new SolidBuilder();
   booth(b, "#8e3a2d");
+  const bare = b.vertices;
   // Gas ring, two kettles, a tower of glasses and the biscuit jars.
   b.setSurface(0.3, 0.85);
   b.box([0.72, 0.1, 0.42], "#4a4b4c", { at: [-0.55, 0.92, 0.05] });
@@ -85,12 +94,13 @@ const chaiStall = () => {
     );
   });
   bulb(b);
-  return b.build();
+  return { geometry: b.build(), bare };
 };
 
-const bookStall = (index: number) => {
+const bookStall = (index: number): Stall => {
   const b = new SolidBuilder();
   booth(b, CLOTHS[index % CLOTHS.length]);
+  const bare = b.vertices;
   b.setSurface(0.75);
   let seed = index * 7 + 3;
   const next = () => {
@@ -118,7 +128,7 @@ const bookStall = (index: number) => {
     }
   }
   bulb(b);
-  return b.build();
+  return { geometry: b.build(), bare };
 };
 
 const cup = () =>
@@ -277,6 +287,8 @@ export const createMissionProps = (options: {
   const glow = glowMaterial(0.6);
   const dim = glowMaterial(0.3);
   const halo = glowMaterial(0.55);
+  /** Metres past which a stall is drawn without its wares. */
+  const waresReach = shadows ? 55 : 30;
   const small = { cup: cup(), book: book(), folder: folder(), board: boardFrame() };
   const actors = new Map<string, Actor>();
 
@@ -343,9 +355,10 @@ export const createMissionProps = (options: {
     },
     stall: ({ id }) => {
       const number = Number(id.replace(/\D/g, ""));
-      const geometry = number ? bookStall(number) : chaiStall();
+      const { geometry, bare } = number ? bookStall(number) : chaiStall();
       const root = new THREE.Group();
       const mesh = solid(geometry);
+      if (shadows) castPart(mesh, 0, bare);
       root.add(mesh);
       const words = tag(root, 2.85);
       return {
@@ -353,6 +366,7 @@ export const createMissionProps = (options: {
         update(prop) {
           place(root, prop);
           mesh.material = prop.state ? lit : plain;
+          geometry.setDrawRange(0, view.distance(prop.x, prop.z) < waresReach ? Infinity : bare);
           words.set(prop.label, prop.state > 0);
         },
         dispose() {
@@ -398,6 +412,7 @@ export const createMissionProps = (options: {
         root,
         update(prop, time) {
           place(root, prop);
+          root.visible = view.distance(prop.x, prop.z) < FOLDER_REACH;
           mesh.position.y = 1.05 + Math.sin(time * 2) * 0.06;
           mesh.rotation.y = time * 1.3;
         },

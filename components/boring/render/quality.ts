@@ -16,6 +16,8 @@ export type QualityPreset = {
   drawDistance: number;
   /** Metres at which railings, wires to houses and shop wares appear. */
   trimDistance: number;
+  /** Metres within which buildings keep their ledges and small relief. */
+  detailDistance: number;
   /** Share of decorative props and trees. */
   props: number;
   vehicles: number;
@@ -32,6 +34,7 @@ export const QUALITY: Record<QualityLevel, QualityPreset> = {
     post: true,
     drawDistance: 420,
     trimDistance: 60,
+    detailDistance: 80,
     props: 1,
     vehicles: 14,
     pedestrians: 40,
@@ -45,6 +48,7 @@ export const QUALITY: Record<QualityLevel, QualityPreset> = {
     post: false,
     drawDistance: 320,
     trimDistance: 50,
+    detailDistance: 80,
     props: 0.7,
     vehicles: 10,
     pedestrians: 28,
@@ -58,6 +62,7 @@ export const QUALITY: Record<QualityLevel, QualityPreset> = {
     post: false,
     drawDistance: 240,
     trimDistance: 25,
+    detailDistance: 35,
     props: 0.35,
     vehicles: 6,
     pedestrians: 14,

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { solidMaterial } from "../materials";
+import { solidMaterial, sunTimes } from "../materials";
 import { PART, type Part } from "./assembly";
 
 const is = (part: Part) => `abs(part.w - ${PART[part]}.0) < 0.5`;
@@ -45,6 +45,7 @@ const PLACE = /* glsl */ `
 const LAMPS = /* glsl */ `
   #include <color_vertex>
   vGlow = vec3(0.0);
+  vSun = sun;
   if (${is("paint")}) vColor *= paintColor;
   if (${is("head")}) {
     vColor *= vec3(0.72, 0.72, 0.68);
@@ -72,13 +73,16 @@ export const vehicleMaterial = () => {
         ${PLACE}
         attribute vec4 lamps;
         attribute vec3 paintColor;
+        attribute float sun;
+        varying float vSun;
         varying vec3 vGlow;`
       )
       .replace("#include <color_vertex>", LAMPS)
       .replace("#include <beginnormal_vertex>", "vec3 objectNormal = swayBody(turnPart(normal));")
       .replace("#include <begin_vertex>", "vec3 transformed = placePart(position);");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vGlow;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vGlow;\nvarying float vSun;")
+      .replace("#include <lights_fragment_begin>", sunTimes("vSun"))
       .replace(
         "#include <emissivemap_fragment>",
         "#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;"
@@ -88,12 +92,15 @@ export const vehicleMaterial = () => {
   return material;
 };
 
+/** The stand-in for shadows stays under the surface, which would otherwise darken itself. */
+const INSET = "vec3 transformed = placePart(position - normal * 0.02);";
+
 export const vehicleShadowMaterial = () => {
   const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", `#include <common>\n${PLACE}`)
-      .replace("#include <begin_vertex>", "vec3 transformed = placePart(position);");
+      .replace("#include <begin_vertex>", INSET);
   };
   material.customProgramCacheKey = () => "boring-vehicle-shadow";
   return material;

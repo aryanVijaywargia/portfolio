@@ -1,7 +1,9 @@
 import * as THREE from "three";
 
-import { SUN } from "../sky";
+import { SUN } from "../sun";
 import type { Field } from "./field";
+
+const { smoothstep } = THREE.MathUtils;
 
 const TEXEL = 0.5;
 /** Metres per unit of the red channel, which holds a height. */
@@ -120,8 +122,17 @@ export class Shade {
     texture.minFilter = THREE.LinearFilter;
     texture.magFilter = THREE.LinearFilter;
     texture.needsUpdate = true;
+    const height = (i: number, j: number) => data[(j * nx + i) * 4] * (TALLEST / 255);
     return {
       texture,
+      /** 1 in the sun, 0 behind a building or tree: what the city shader works out per pixel. */
+      openSun(x: number, y: number, z: number) {
+        const u = Math.max(0, Math.min(nx - 1.001, (x - minX) / TEXEL - 0.5));
+        const v = Math.max(0, Math.min(nz - 1.001, (z - minZ) / TEXEL - 0.5));
+        const [i, j] = [Math.floor(u), Math.floor(v)];
+        const row = (k: number) => height(i, k) + (height(i + 1, k) - height(i, k)) * (u - i);
+        return 1 - smoothstep(row(j) + (row(j + 1) - row(j)) * (v - j) - y, 0.1, 0.75);
+      },
       /** Corner and size, for turning world positions into texture coordinates. */
       bounds: new THREE.Vector4(minX, minZ, nx * TEXEL, nz * TEXEL),
     };

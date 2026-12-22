@@ -1,13 +1,8 @@
 import * as THREE from "three";
 
 import type { QualityPreset } from "./quality";
-
-/** Towards the sun: 22° up, over the Upper Lake when seen from the overlook. */
-export const SUN = new THREE.Vector3(
-  -0.58 * Math.cos(0.384),
-  Math.sin(0.384),
-  0.81 * Math.cos(0.384)
-).normalize();
+import { SUN } from "./sun";
+import { view } from "./view";
 
 const HAZE = 0.0016;
 const FAR = 2600;
@@ -177,6 +172,7 @@ export const createAtmosphere = (
       near: 1,
       far: 190,
     });
+    sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.normalBias = 0.03;
     sun.shadow.bias = -0.0004;
     sun.shadow.radius = 2.4;
@@ -230,6 +226,12 @@ export const createAtmosphere = (
       }
       sun.target.position.copy(target);
       sun.position.copy(target).addScaledVector(SUN, 95);
+      if (shadows) {
+        sun.updateMatrixWorld();
+        sun.target.updateMatrixWorld();
+        sun.shadow.updateMatrices(sun);
+      }
+      view.set(camera, shadows ? sun.shadow.getFrustum() : null);
     },
     dispose() {
       scene.fog = null;

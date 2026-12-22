@@ -7,7 +7,7 @@ import { angleDelta } from "lib/boring/world/geometry";
 
 import { PALETTE } from "./materials";
 import { ContactShade } from "./people/contact-shade";
-import { Crowd } from "./people/crowd";
+import { Crowd, type Showing } from "./people/crowd";
 import { Figure } from "./people/figure";
 import { Skeleton } from "./people/skeleton";
 import { ARYAN, riderLook, type Look } from "./people/wardrobe";
@@ -17,7 +17,9 @@ import { buildHatchback } from "./vehicles/hatchback";
 import { vehicleMaterial, vehicleShadowMaterial } from "./vehicles/material";
 import { seatOf } from "./vehicles/seats";
 import { Steam } from "./vehicles/steam";
+import { sketch } from "./vehicles/shapes";
 import { buildBicycle, buildScooter } from "./vehicles/two-wheelers";
+import { castOnly, type Detail, detailAt, view } from "./view";
 
 export type VehiclesHandle = {
   group: THREE.Group;
@@ -96,12 +98,14 @@ const CRANK_RATIO = 0.42;
 const UP = new THREE.Vector3(0, 1, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
 
-const FLOATS = { lamps: 4, motion: 3, sway: 2, paintColor: 3 } as const;
+const FLOATS = { lamps: 4, motion: 3, sway: 2, paintColor: 3, sun: 1 } as const;
+/** The vehicles of one kind that share a model this frame. */
 type Fleet = {
   mesh: THREE.InstancedMesh;
-  paints: THREE.Color[];
   data: Record<keyof typeof FLOATS, THREE.InstancedBufferAttribute>;
+  count: number;
 };
+type Fleets = { full: Fleet; low: Fleet; shadow: Fleet | null; paints: THREE.Color[] };
 
 /** Smoothed, purely visual state per pool slot. */
 class Ride {
@@ -113,6 +117,7 @@ class Ride {
   crank = 0;
   tint = -1;
   look: Look | null = null;
+  detail: Detail = "full";
   readonly figure: Figure;
 
   constructor(vehicle: Vehicle) {
@@ -150,44 +155,68 @@ class Ride {
 }
 
 /**
- * At most eleven draw calls: one per kind, one per rider outfit, contact shade, steam and the
- * marker over a vehicle that is free to take.
+ * One draw call per kind and model in view, a few for riders, and one each for contact shade,
+ * steam and the marker over a vehicle that is free to take.
  */
 export const createVehicles = ({ shadows }: { shadows: boolean }): VehiclesHandle => {
   const group = new THREE.Group();
   group.name = "vehicles";
   const body = vehicleMaterial();
   const depth = vehicleShadowMaterial();
-  const riders = new Crowd(["aryan", "shirt", "helmet"], CAPACITY, shadows);
+  const riders = new Crowd("aryan", ["shirt", "helmet"], CAPACITY, shadows);
   const shade = new ContactShade(CAPACITY, shadows ? 0.62 : 0.72, 0.55);
   const steam = new Steam(4);
   group.add(riders.group, shade.mesh, steam.mesh);
 
-  const fleets = Object.fromEntries(
-    KINDS.map((kind): [VehicleKind, Fleet] => {
-      const geometry = MODELS[kind].build();
-      const data = Object.fromEntries(
-        Object.entries(FLOATS).map(([name, size]) => {
-          const values = new Float32Array(CAPACITY * size);
-          const attribute = new THREE.InstancedBufferAttribute(values, size);
-          attribute.setUsage(THREE.DynamicDrawUsage);
-          geometry.setAttribute(name, attribute);
-          return [name, attribute];
-        })
-      ) as Fleet["data"];
-      const mesh = new THREE.InstancedMesh(geometry, body, CAPACITY);
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      mesh.castShadow = shadows;
-      mesh.receiveShadow = shadows;
+  const createFleet = (model: THREE.BufferGeometry, castsOnly = false): Fleet => {
+    const geometry = model.clone();
+    const data = Object.fromEntries(
+      Object.entries(FLOATS).map(([name, size]) => {
+        const attribute = new THREE.InstancedBufferAttribute(
+          new Float32Array(CAPACITY * size),
+          size
+        );
+        attribute.setUsage(THREE.DynamicDrawUsage);
+        geometry.setAttribute(name, attribute);
+        return [name, attribute];
+      })
+    ) as Fleet["data"];
+    const mesh = new THREE.InstancedMesh(geometry, body, CAPACITY);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.receiveShadow = shadows;
+    // Instances are spread around the player, so one bounding sphere would never cull.
+    mesh.frustumCulled = false;
+    const fleet: Fleet = { mesh, data, count: 0 };
+    if (castsOnly) {
       mesh.customDepthMaterial = depth;
-      // Instances are spread around the player, so one bounding sphere would never cull.
-      mesh.frustumCulled = false;
-      mesh.count = 0;
-      group.add(mesh);
-      const paints = MODELS[kind].paints.map((hex) => new THREE.Color(hex));
-      return [kind, { mesh, paints, data }];
+      castOnly(
+        mesh,
+        () => fleet.count,
+        (count) => (mesh.count = count)
+      );
+    }
+    group.add(mesh);
+    return fleet;
+  };
+  const fleets = Object.fromEntries(
+    KINDS.map((kind): [VehicleKind, Fleets] => {
+      const { build, paints } = MODELS[kind];
+      const simple = sketch(build);
+      return [
+        kind,
+        {
+          full: createFleet(build()),
+          low: createFleet(simple),
+          shadow: shadows ? createFleet(simple, true) : null,
+          paints: paints.map((hex) => new THREE.Color(hex)),
+        },
+      ];
     })
-  ) as Record<VehicleKind, Fleet>;
+  ) as Record<VehicleKind, Fleets>;
+  const all = KINDS.flatMap((kind) => {
+    const { full, low, shadow } = fleets[kind];
+    return shadow ? [full, low, shadow] : [full, low];
+  });
 
   const marker = new THREE.InstancedMesh(
     new THREE.OctahedronGeometry(0.13).scale(1, 1.5, 1),
@@ -211,7 +240,13 @@ export const createVehicles = ({ shadows }: { shadows: boolean }): VehiclesHandl
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
   let time = 0;
 
-  const drawRider = (vehicle: Vehicle, ride: Ride, player: Player, dt: number) => {
+  const drawRider = (
+    vehicle: Vehicle,
+    ride: Ride,
+    player: Player,
+    dt: number,
+    showing: Omit<Showing, "fade">
+  ) => {
     const seat = seatOf(vehicle.kind, vehicle.steer, ride.crank);
     if (!seat || !vehicle.occupied) return;
     const own = vehicle === player.vehicle;
@@ -220,32 +255,15 @@ export const createVehicles = ({ shadows }: { shadows: boolean }): VehiclesHandl
     const look = own ? ARYAN : ride.driver(vehicle);
     const glance = vehicle.steer * 0.5;
     ride.figure.sit(skeleton, seat, dt, Math.max(-0.5, Math.min(0.5, glance)), false);
-    riders.add(look, skeleton, swayed);
+    riders.add(look, skeleton, swayed, { ...showing, fade: 1 });
   };
 
-  const draw = (vehicle: Vehicle, player: Player, dt: number) => {
-    const { mesh, paints, data } = fleets[vehicle.kind];
-    const index = mesh.count;
+  /** Adds the vehicle to one of the models of its kind, at `matrix`. */
+  const enter = (fleet: Fleet, vehicle: Vehicle, ride: Ride, sun: number) => {
+    const { mesh, data, count: index } = fleet;
     if (index >= CAPACITY) return;
-    const model = MODELS[vehicle.kind];
-    const ride = (rides[vehicle.id] ??= new Ride(vehicle));
-    ride.step(vehicle, model, dt);
-    const { roll, pitch } = ride;
-    euler.set(model.tips ? pitch : 0, vehicle.heading, model.tips ? roll : 0);
-    position.set(vehicle.x, ROAD_Y, vehicle.z);
-    matrix.compose(position, turn.setFromEuler(euler), ONE);
+    fleet.count += 1;
     mesh.setMatrixAt(index, matrix);
-    mesh.count = index + 1;
-
-    // The same sway as in the shader, for whoever sits inside.
-    swayed.copy(matrix);
-    if (!model.tips) {
-      swayed.multiply(springs.makeTranslation(0, SPRING_Y, 0));
-      swayed.multiply(springs.makeRotationFromEuler(tilt.set(pitch, 0, roll)));
-      swayed.multiply(springs.makeTranslation(0, -SPRING_Y, 0));
-    }
-    drawRider(vehicle, ride, player, dt);
-
     const dead = vehicle.stalled ?? false;
     const running = vehicle.occupied && !dead;
     const blink = time % 0.8 < 0.45 ? 1 : 0;
@@ -257,20 +275,52 @@ export const createVehicles = ({ shadows }: { shadows: boolean }): VehiclesHandl
       dead || vehicle.indicator > 0 ? blink : 0
     );
     data.motion.setXYZ(index, vehicle.steer, ride.spin, ride.crank);
-    data.sway.setXY(index, model.tips ? 0 : pitch, model.tips ? 0 : roll);
+    const { tips } = MODELS[vehicle.kind];
+    data.sway.setXY(index, tips ? 0 : ride.pitch, tips ? 0 : ride.roll);
+    data.sun.setX(index, sun);
+    const { paints } = fleets[vehicle.kind];
     const paint = paints[Math.min(paints.length - 1, Math.floor(vehicle.tint * paints.length))];
     data.paintColor.setXYZ(index, paint.r, paint.g, paint.b);
+  };
 
-    const { length, width, height } = VEHICLE_SPECS[vehicle.kind];
-    shade.add(vehicle.x, ROAD_Y, vehicle.z, vehicle.heading, width * 1.25, length * 1.1);
-    if (dead) steam.add(position.set(...model.vent).applyMatrix4(swayed), time);
+  const draw = (vehicle: Vehicle, player: Player, dt: number) => {
+    const { kind, x, z, heading } = vehicle;
+    const model = MODELS[kind];
+    const ride = (rides[vehicle.id] ??= new Ride(vehicle));
+    ride.step(vehicle, model, dt);
+    const { length, width, height } = VEHICLE_SPECS[kind];
+    const seen = view.shows(x, ROAD_Y, z, height, length / 2);
+    const casts = view.casts(x, ROAD_Y, z, height, length / 2);
+    if (!seen && !casts) return;
+
+    const { roll, pitch } = ride;
+    euler.set(model.tips ? pitch : 0, heading, model.tips ? roll : 0);
+    position.set(x, ROAD_Y, z);
+    matrix.compose(position, turn.setFromEuler(euler), ONE);
+    // A bus fills as much of the picture as a car does at half the distance.
+    const apparent = view.distance(x, z) / Math.max(1, length / 5);
+    ride.detail = vehicle === player.vehicle ? "full" : detailAt(apparent, ride.detail);
+    const { full, low, shadow } = fleets[kind];
+    const sun = view.openSun(x, ROAD_Y + height * 0.6, z);
+    if (seen) enter(ride.detail === "full" ? full : low, vehicle, ride, sun);
+    if (casts && shadow) enter(shadow, vehicle, ride, sun);
+
+    // The same sway as in the shader, for whoever sits inside.
+    swayed.copy(matrix);
+    if (!model.tips) {
+      swayed.multiply(springs.makeTranslation(0, SPRING_Y, 0));
+      swayed.multiply(springs.makeRotationFromEuler(tilt.set(pitch, 0, roll)));
+      swayed.multiply(springs.makeTranslation(0, -SPRING_Y, 0));
+    }
+    drawRider(vehicle, ride, player, dt, { detail: ride.detail, seen, casts, sun });
+
+    if (!seen) return;
+    shade.add(x, ROAD_Y, z, heading, width * 1.25, length * 1.1);
+    if (vehicle.stalled) steam.add(position.set(...model.vent).applyMatrix4(swayed), time);
     if (vehicle.consented && !vehicle.occupied) {
       const lift = height + 0.5 + Math.sin(time * 2.6) * 0.07;
       turn.setFromAxisAngle(UP, time * 1.4);
-      marker.setMatrixAt(
-        marker.count,
-        matrix.compose(position.set(vehicle.x, lift, vehicle.z), turn, ONE)
-      );
+      marker.setMatrixAt(marker.count, matrix.compose(position.set(x, lift, z), turn, ONE));
       marker.count += 1;
     }
   };
@@ -281,7 +331,7 @@ export const createVehicles = ({ shadows }: { shadows: boolean }): VehiclesHandl
     group,
     update(vehicles, player, dt) {
       time += dt;
-      KINDS.forEach((kind) => (fleets[kind].mesh.count = 0));
+      all.forEach((fleet) => (fleet.count = 0));
       marker.count = 0;
       riders.begin();
       shade.begin();
@@ -290,10 +340,10 @@ export const createVehicles = ({ shadows }: { shadows: boolean }): VehiclesHandl
       riders.end();
       shade.end();
       steam.end();
-      KINDS.forEach((kind) => {
-        const { mesh, data } = fleets[kind];
-        mesh.visible = mesh.count > 0;
+      all.forEach(({ mesh, data, count }) => {
+        mesh.visible = count > 0;
         if (!mesh.visible) return;
+        if (!mesh.castShadow) mesh.count = count;
         mesh.instanceMatrix.needsUpdate = true;
         Object.values(data).forEach((attribute) => (attribute.needsUpdate = true));
       });
@@ -301,7 +351,7 @@ export const createVehicles = ({ shadows }: { shadows: boolean }): VehiclesHandl
       marker.instanceMatrix.needsUpdate = marker.visible;
     },
     dispose() {
-      [...KINDS.map((kind) => fleets[kind].mesh), marker].forEach((mesh) => {
+      [...all.map(({ mesh }) => mesh), marker].forEach((mesh) => {
         mesh.geometry.dispose();
         mesh.dispose();
       });

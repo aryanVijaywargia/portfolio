@@ -3,7 +3,7 @@ import * as THREE from "three";
 import type { Vec3 } from "lib/boring/contract";
 
 import { addPlate, addWheel, Assembly, COLORS } from "./assembly";
-import { join, lump, pipe, roundBox } from "./shapes";
+import { fewer, join, lump, pipe, roundBox } from "./shapes";
 
 const SIDES = [1, -1] as const;
 
@@ -206,7 +206,7 @@ export const buildBicycle = () => {
   axles.forEach(([part, z]) => {
     const at: Vec3 = [0, BIKE_WHEEL, z];
     const ring = (radius: number, tube: number, sides: number) =>
-      new THREE.TorusGeometry(radius, tube, sides, 28).rotateY(Math.PI / 2);
+      new THREE.TorusGeometry(radius, tube, fewer(sides, 3), fewer(28)).rotateY(Math.PI / 2);
     a.part(part, "rubber", at).add(ring(BIKE_WHEEL - 0.018, 0.018, 7), COLORS.rubber, { at });
     const metal = a.part(part, "chrome", at);
     metal.add(ring(BIKE_WHEEL - 0.042, 0.009, 5), COLORS.steel, { at });

@@ -1,7 +1,7 @@
 import type { Vec3 } from "lib/boring/contract";
 
 import { addPlate, addText, addWheel, Assembly, COLORS } from "./assembly";
-import { hull, lump, panel, pipe, roundBox, wheelArches } from "./shapes";
+import { hull, lump, panel, pipe, roundBox, sketching, wheelArches } from "./shapes";
 
 const RED = "#a63a30";
 const CREAM = "#e6dcc6";
@@ -23,10 +23,16 @@ export const buildBus = () => {
     AXLES.map((z) => ({ y: 0.48, z, radius: 0.58 }))
   );
   paint.add(hull(body, { axis: [0, 1.7, 0], steps: [32, 26] }), RED);
-  const cream = (x: number, y: number, z: number) => body(x, y, z) - 0.004;
+  const proud = sketching() ? 0.016 : 0.004;
+  const cream = (x: number, y: number, z: number) => body(x, y, z) - proud;
   // Everything above the skirt, with one thin red line round it.
   paint.add(
-    hull(cream, { axis: [0, 1.7, 0], steps: [10, 22], arc: [-0.057, 0.557], length: [-4.5, 4.5] }),
+    hull(cream, {
+      axis: [0, 1.7, 0],
+      steps: [10, 22],
+      arc: [-0.057, 0.557],
+      length: [-4.5, sketching() ? 3.7 : 4.5],
+    }),
     CREAM
   );
   (["front", "back"] as const).forEach((facing) =>

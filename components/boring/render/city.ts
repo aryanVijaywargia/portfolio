@@ -11,13 +11,14 @@ import { Field } from "./city/field";
 import { drawGround, drawMarkings, drawPlots, LAND_Y } from "./city/flat";
 import { drawLandmark } from "./city/landmarks";
 import { createLeafTexture } from "./city/leaves";
-import { createMaterials, createUniforms } from "./city/materials";
+import { bakedReach, createMaterials, createUniforms } from "./city/materials";
 import { createNoise } from "./city/noise";
 import { Plants } from "./city/plants";
 import { drawBunting, drawPowerLines, drawSigns, drawStreetFurniture, drawWilds } from "./city/props";
 import { Shade } from "./city/shade";
 import { drawBoats, drawLakes, drawShore } from "./city/water";
 import { QUALITY, type QualityLevel } from "./quality";
+import { castPart, sweptBox, view } from "./view";
 
 export type CityHandle = {
   group: THREE.Group;
@@ -36,15 +37,20 @@ export type CityHandle = {
 };
 
 const CHUNK = 72;
-/** Multiple of the ground step, so chunk borders meet. */
+/** Multiples of the ground step, so chunk borders meet. */
 const GROUND_CHUNK = 144;
+const SMALL_GROUND_CHUNK = 72;
 /** Plants cast shadows into view from this far outside it. */
 const SHADOW_MARGIN = 14;
 
-/** Past this the chunk is drawn without its ledges and details. */
-const NEAR_REACH = 80;
-
-type Chunk = { box: THREE.Box3; reach: number; mesh: THREE.Mesh; far: Runs["far"] };
+type Chunk = {
+  box: THREE.Box3;
+  /** The chunk and its shadow, or null when it throws none. */
+  swept: THREE.Box3 | null;
+  reach: number;
+  mesh: THREE.Mesh;
+  far: Runs["far"];
+};
 
 export const createCity = (world: World, quality: QualityLevel): CityHandle => {
   const preset = QUALITY[quality];
@@ -75,12 +81,14 @@ export const createCity = (world: World, quality: QualityLevel): CityHandle => {
   const { batches: solids, at: solidAt } = layer(CHUNK, atlas.blank);
   /** Small parts, such as railings and shop wares, that only show from nearby. */
   const { batches: trims, at: trimAt } = layer(CHUNK, atlas.blank);
-  const { batches: flats, at: flatAt, columns } = layer(GROUND_CHUNK);
+  // Without shadows there are draw calls to spare for leaving more ground out of view.
+  const groundChunk = low ? SMALL_GROUND_CHUNK : GROUND_CHUNK;
+  const { batches: flats, at: flatAt, columns } = layer(groundChunk);
 
   flats.forEach((batch, index) => {
-    const x = field.minX + (index % columns) * GROUND_CHUNK;
-    const z = field.minZ + Math.floor(index / columns) * GROUND_CHUNK;
-    drawGround(world, field, { x, z, size: GROUND_CHUNK, batch });
+    const x = field.minX + (index % columns) * groundChunk;
+    const z = field.minZ + Math.floor(index / columns) * groundChunk;
+    drawGround(world, field, { x, z, size: groundChunk, batch });
   });
   drawPlots(world, field, flatAt);
   drawMarkings(world, field, flatAt);
@@ -132,17 +140,9 @@ export const createCity = (world: World, quality: QualityLevel): CityHandle => {
   const addMesh = (batch: Batch, material: THREE.Material, cast: boolean) => {
     const { geometry, runs } = batch.build();
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.castShadow = cast && shadows;
     mesh.receiveShadow = shadows;
     mesh.matrixAutoUpdate = false;
-    // The shadow pass comes first in a frame, so it has to put the range back.
-    const { drawRange } = geometry;
-    let shown = { ...drawRange };
-    mesh.onBeforeShadow = () => {
-      shown = { ...drawRange };
-      geometry.setDrawRange(...runs.shadow);
-    };
-    mesh.onAfterShadow = () => geometry.setDrawRange(shown.start, shown.count);
+    if (cast && shadows) castPart(mesh, ...runs.shadow);
     geometries.push(geometry);
     group.add(mesh);
     return { mesh, runs };
@@ -152,7 +152,9 @@ export const createCity = (world: World, quality: QualityLevel): CityHandle => {
     batches.forEach((batch) => {
       if (!batch.vertices) return;
       const { mesh, runs } = addMesh(batch, material, cast);
-      chunks.push({ box: mesh.geometry.boundingBox!, reach, mesh, far: runs.far });
+      const box = mesh.geometry.boundingBox!;
+      const swept = mesh.castShadow ? sweptBox(box) : null;
+      chunks.push({ box, swept, reach, mesh, far: runs.far });
     });
   addLayer(flats, materials.flat, false, preset.drawDistance);
   addLayer(solids, materials.solid, true, preset.drawDistance);
@@ -167,6 +169,7 @@ export const createCity = (world: World, quality: QualityLevel): CityHandle => {
   geometries.push(treeline.geometry);
   group.add(treeline);
 
+  const [bakedFrom, bakedTo] = bakedReach(preset);
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
 
@@ -183,16 +186,22 @@ export const createCity = (world: World, quality: QualityLevel): CityHandle => {
       frustum.setFromProjectionMatrix(projection);
       for (let i = 0; i < chunks.length; i += 1) {
         // Three.js leaves out what is off screen; this leaves out what is too far to matter.
-        const { box, reach, mesh, far } = chunks[i];
+        const { box, swept, reach, mesh, far } = chunks[i];
         const dx = Math.max(box.min.x - focus.x, 0, focus.x - box.max.x);
         const dz = Math.max(box.min.z - focus.z, 0, focus.z - box.max.z);
         const away = dx * dx + dz * dz;
         mesh.visible = away < reach * reach;
-        if (away < NEAR_REACH * NEAR_REACH) mesh.geometry.setDrawRange(0, Infinity);
+        if (swept) mesh.castShadow = view.blockCasts(box, swept);
+        if (away < preset.detailDistance ** 2) mesh.geometry.setDrawRange(0, Infinity);
         else mesh.geometry.setDrawRange(...far);
       }
       plants.update(frustum, focus.x, focus.z, preset.drawDistance, shadows ? SHADOW_MARGIN : 0);
       uniforms.focus.value.set(focus.x, focus.z);
+      view.openSun = (x, y, z) => {
+        const away = Math.hypot(x - focus.x, z - focus.z);
+        const share = shadows ? THREE.MathUtils.smoothstep(away, bakedFrom, bakedTo) : 1;
+        return share ? 1 - share * (1 - baked.openSun(x, y, z)) : 1;
+      };
       // Reduced motion holds the water and the leaves still.
       if (!reducedMotion) uniforms.time.value = time;
     },
