@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { EXPERIENCE_JOURNEY, ExperienceCompany } from "content/experience";
 import { COMPANIES_BY_RECENCY } from "lib/experience-timeline";
 import { CursorGroup } from "./cursor-group";
-import { monthsSince, spell } from "./dates";
+import { monthsSince } from "./dates";
 import styles from "./experience.module.css";
 import { SCENES } from "./experience-scenes";
 import kit from "./kit.module.css";
@@ -12,7 +12,7 @@ import kit from "./kit.module.css";
 const START = EXPERIENCE_JOURNEY.timelineStart;
 const TOTAL = monthsSince(START);
 
-const inWords = (duration: string) => duration.replace("mo", "months").replace("yrs", "years");
+const inWords = (period: string) => period.replace(" - ", " to ").replace(/'/g, "’");
 
 /** One job: a picture of what the work did, which can be swapped for the full account. */
 const Story: FC<{ company: ExperienceCompany }> = ({ company }) => {
@@ -115,7 +115,7 @@ export const Experience: FC<{ onSelect?: (id: string) => void }> = ({ onSelect }
     <div className={clsx(kit.kit, styles.layout)}>
       <CursorGroup active={selectedId} label="Places I have worked" className={styles.jobs}>
         {(at) =>
-          COMPANIES_BY_RECENCY.map(({ id, company, roleShort, duration, live, timeline }) => {
+          COMPANIES_BY_RECENCY.map(({ id, company, roleShort, periodShort, timeline }) => {
             const months = monthsSince(timeline.start, timeline.end);
             const before = timeline.start === START ? 0 : monthsSince(START, timeline.start);
             return (
@@ -132,9 +132,8 @@ export const Experience: FC<{ onSelect?: (id: string) => void }> = ({ onSelect }
                 }}
               >
                 <b>{company}</b>
-                {/* The page is cached, so the server may be a month behind the reader. */}
-                <span suppressHydrationWarning>{live ? spell(months + 1) : inWords(duration)}</span>
                 <span>{roleShort}</span>
+                <span>{inWords(periodShort)}</span>
                 <span
                   aria-hidden="true"
                   className={styles.bar}
