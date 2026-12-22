@@ -150,7 +150,7 @@ export class CameraRig {
     }
   }
 
-  /** A scripted shot is playing or landing, for the letterbox. */
+  /** A scripted shot is playing or landing, which hides the HUD. */
   get cutting() {
     return this.shot !== null;
   }

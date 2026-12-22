@@ -289,7 +289,9 @@ export const createVehicles = ({ shadows }: { shadows: boolean }): VehiclesHandl
     const ride = (rides[vehicle.id] ??= new Ride(vehicle));
     ride.step(vehicle, model, dt);
     const { length, width, height } = VEHICLE_SPECS[kind];
-    const seen = view.shows(x, ROAD_Y, z, height, length / 2);
+    const seen =
+      view.shows(x, ROAD_Y, z, height, length / 2) &&
+      (vehicle === player.vehicle || !view.blockedBy(x, z, heading, width, height, length));
     const casts = view.casts(x, ROAD_Y, z, height, length / 2);
     if (!seen && !casts) return;
 

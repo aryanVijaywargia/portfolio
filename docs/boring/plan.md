@@ -5,7 +5,7 @@ A small third-person open-world game on the Bhopal lakefront at golden hour. You
 ## 1. First 75 seconds
 
 - 0:00 Title over an orbit of the lake (centre -323.8, -169.9, radius 140, height 40): "Aryan Vijaywargia", "Senior Software Engineer", buttons "Play, about 5 min", "Résumé" (`/resume`), "Text version" (`/boring/dossier`).
-- 0:05 Play locks the pointer; a 2 s letterboxed crane shot lands behind the player. Card: "Job 1: First Cup".
+- 0:05 Play locks the pointer; a 2 s crane shot (no letterbox bars) lands behind the player. Card: "Job 1: First Cup".
 - 0:07 Dispatch phones; fact `role` shows with "WASD move, mouse look, hold Shift to sprint".
 - 0:10 Jog 10 m to the parked auto through pickup `nit`; E to get in; drive 83 m along a GPS line.
 - 0:26 Chai stall: wait 5.0 s, empty-handed. Order again: first cup at 0.5 s; fact `ttft`.

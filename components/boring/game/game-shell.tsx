@@ -432,7 +432,7 @@ export const GameShell: FC = () => {
               </button>
             </div>
           </section>
-        : <div className={styles.bars} data-open={!cutting}>
+        : <div>
             {hud && !cutting
               ? <Hud
                   state={notice && !hud.line ? { ...hud, line: { who: "", text: notice } } : hud}

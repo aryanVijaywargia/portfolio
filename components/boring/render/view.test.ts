@@ -51,3 +51,13 @@ test("models get simpler with distance and do not flicker at the borders", () =>
     });
   });
 });
+
+test("a vehicle the camera is inside, or touching, is in the way", () => {
+  look(false);
+  const auto = [1.3, 1.8, 2.7] as const;
+  assert.ok(view.blockedBy(0, 1, 0, ...auto));
+  assert.ok(view.blockedBy(0, -2, 0, ...auto), "right behind");
+  assert.ok(!view.blockedBy(0, 4, 0, ...auto), "further ahead");
+  assert.ok(!view.blockedBy(2, 0, 0, ...auto), "alongside");
+  assert.ok(view.blockedBy(2, 0, Math.PI / 2, ...auto), "across the road");
+});

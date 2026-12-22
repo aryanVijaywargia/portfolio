@@ -137,35 +137,6 @@ $glass: rgba(16, 18, 22, 0.72);
   }
 }
 
-.bars::before,
-.bars::after {
-  position: absolute;
-  z-index: 2;
-  right: 0;
-  left: 0;
-  height: 11vh;
-  background: #000;
-  content: "";
-  pointer-events: none;
-  transition: transform 0.5s ease-in-out;
-}
-
-.bars::before {
-  top: 0;
-}
-
-.bars::after {
-  bottom: 0;
-}
-
-.bars[data-open="true"]::before {
-  transform: translateY(-100%);
-}
-
-.bars[data-open="true"]::after {
-  transform: translateY(100%);
-}
-
 .dip {
   position: absolute;
   z-index: 1;
@@ -726,9 +697,7 @@ $glass: rgba(16, 18, 22, 0.72);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress i,
-  .bars::before,
-  .bars::after {
+  .progress i {
     transition: none;
   }
 

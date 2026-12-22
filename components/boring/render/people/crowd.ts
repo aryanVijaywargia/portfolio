@@ -79,7 +79,10 @@ const RELIEF_NORMAL = /* glsl */ `
     // Fades out before the creases become smaller than a pixel.
     float detail = 1.0 - smoothstep(4.0, 14.0, length(vViewPosition));
     vec3 slope = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2) * detail;
-    normal = normalize(abs(det) * normal - slope);
+    vec3 creased = abs(det) * normal - slope;
+    // Seen edge-on there is nothing to divide by, and the glow would spread the broken pixel.
+    float size = dot(creased, creased);
+    if (size > 1e-20) normal = creased * inversesqrt(size);
   }
 `;
 

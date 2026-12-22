@@ -6,6 +6,9 @@ import { SUN } from "./sun";
 const STRETCH = Math.hypot(SUN.x, SUN.z) / SUN.y;
 const [AWAY_X, AWAY_Z] = [SUN.x, SUN.z].map((part) => -part / Math.hypot(SUN.x, SUN.z));
 
+/** Metres around the camera that other vehicles are kept out of. */
+const CLOSE = 0.9;
+
 const sphere = new THREE.Sphere();
 const projection = new THREE.Matrix4();
 
@@ -31,6 +34,18 @@ class View {
   /** Metres from the camera, over the ground. */
   distance(x: number, z: number) {
     return Math.hypot(x - this.eye.x, z - this.eye.z);
+  }
+
+  /** Whether the camera is in, or right up against, a block that would fill the picture. */
+  blockedBy(x: number, z: number, heading: number, width: number, height: number, length: number) {
+    const [dx, dz] = [this.eye.x - x, this.eye.z - z];
+    const along = dx * Math.sin(heading) + dz * Math.cos(heading);
+    const across = dx * Math.cos(heading) - dz * Math.sin(heading);
+    return (
+      this.eye.y < height + CLOSE &&
+      Math.abs(along) < length / 2 + CLOSE &&
+      Math.abs(across) < width / 2 + CLOSE
+    );
   }
 
   /** Whether something `height` tall and `radius` wide standing at a point is on screen. */
