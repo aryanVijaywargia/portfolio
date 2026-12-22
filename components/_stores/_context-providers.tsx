@@ -12,7 +12,7 @@ const loadMotionFeatures = () => import("./motion-features").then((mod) => mod.d
 export const ContextProviders: FC<PropsWithChildren<any>> = ({ children }) => {
   return (
     <GloballyMountedProvider>
-      <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+      <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         <TooltipProvider>
           <LazyMotion features={loadMotionFeatures}>{children}</LazyMotion>
         </TooltipProvider>

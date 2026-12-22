@@ -6,13 +6,12 @@ export const THEME_CHOICES = ["light", "system", "dark"] as const;
 
 export type ThemeChoice = typeof THEME_CHOICES[number];
 
-/* From an explicit theme the button goes to the other one before "system", so
-   the first press on the default dark theme always changes the page, whatever
-   the device is set to. */
-const NEXT_CHOICE: Record<ThemeChoice, ThemeChoice> = {
-  dark: "light",
-  light: "system",
-  system: "dark",
+/* From "system" the button goes to the theme the device is not using, so the
+   first press always changes the page. */
+const nextChoice = (choice: ThemeChoice, deviceTheme: "light" | "dark"): ThemeChoice => {
+  const otherTheme = deviceTheme === "dark" ? "light" : "dark";
+  if (choice === "system") return otherTheme;
+  return choice === otherTheme ? deviceTheme : "system";
 };
 
 /**
@@ -23,7 +22,7 @@ const NEXT_CHOICE: Record<ThemeChoice, ThemeChoice> = {
  * mount because the server cannot know the stored setting.
  */
 export const useThemeChoice = () => {
-  const { theme, setTheme } = useTheme();
+  const { theme, systemTheme, setTheme } = useTheme();
   const { trackAchievementEvent } = useAchievementActions();
   const [mounted, setMounted] = useState(false);
 
@@ -36,5 +35,5 @@ export const useThemeChoice = () => {
     trackAchievementEvent({ type: "hero:theme-toggled" });
   };
 
-  return { choice, next: NEXT_CHOICE[choice ?? "dark"], choose };
+  return { choice, next: nextChoice(choice ?? "system", systemTheme ?? "dark"), choose };
 };

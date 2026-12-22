@@ -8,7 +8,7 @@ export const ThemeButton: FC<{ className?: string; glyphClassName?: string }> = 
   glyphClassName,
 }) => {
   const { choice, next, choose } = useThemeChoice();
-  const Glyph = THEME_GLYPHS[choice ?? "dark"];
+  const Glyph = THEME_GLYPHS[choice ?? "system"];
   const label = choice ? `Theme: ${choice}. Switch to ${next}` : "Switch colour theme";
 
   return (
