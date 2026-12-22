@@ -7,7 +7,8 @@ import { useAchievementActions } from "components/achievements";
 import { DogIcon } from "components/icons/dog-icon";
 import { InteractiveTerminal } from "components/interactive-terminal";
 import type { ScratchpadNote } from "lib/scratchpad";
-import { V2_HERO, V2_IDENTITY_CHIPS } from "content/v2";
+import { HeroCopy, LIVE_HERO_COPY } from "content/hero-copy";
+import { V2_HERO } from "content/v2";
 import { V2Container, V2Eyebrow, hueVars } from "components/v2/primitives";
 import { V2ThemeSwitch, V2ThemeToggle } from "components/v2/theme-toggle";
 import { useOpenChatbot } from "components/v2/use-open-chatbot";
@@ -43,9 +44,10 @@ const WowText: FC<{ onFire?: () => void }> = ({ onFire }) => (
 
 type V2HeroProps = {
   initialScratchpadNotes: ScratchpadNote[] | null;
+  copy?: HeroCopy;
 };
 
-export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes }) => {
+export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes, copy = LIVE_HERO_COPY }) => {
   const { trackAchievementEvent } = useAchievementActions();
   const openChatbot = useOpenChatbot();
   const resumeHref = `${V2_HERO.cta.primary.href}?theme=${useV2Variant()}`;
@@ -55,7 +57,7 @@ export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes }) => {
     label: roleLabel,
     opacity: roleOpacity,
     fadeMs,
-  } = useRoleCycle(V2_HERO.roles, V2_HERO.roleSuffix);
+  } = useRoleCycle(copy.headline.roles, V2_HERO.roleSuffix);
 
   return (
     /* Fills the viewport like the v1 hero, plus the 5rem the header occupies:
@@ -132,12 +134,12 @@ export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes }) => {
           <div className="v2-hero-lede v2-hero-copy">
             <div className="mb-6 flex items-center gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[rgb(var(--v2-accent))]" />
-              <V2Eyebrow section="hero" />
+              <V2Eyebrow section="hero" graphiteLabel={copy.welcome} />
             </div>
 
             <h1
               className="v2-hero-heading text-[length:var(--v2-h1-size)] font-bold leading-[1.04] tracking-[var(--v2-h1-tracking)] text-[rgb(var(--v2-fg))]"
-              aria-label={`${V2_HERO.greeting} an ${V2_HERO.roleSuffix}.`}
+              aria-label={copy.headline.label}
             >
               {/* Three lines on wide screens — the two authored name lines and
                   the role — and two below v2md, where the name runs together on
@@ -147,7 +149,7 @@ export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes }) => {
                 {/* The trailing space is inert while these are blocks — it
                     collapses at the end of a line — and becomes the word gap
                     when the narrow-screen rule runs them together. */}
-                {V2_HERO.greetingLines.map((line) => (
+                {copy.headline.nameLines.map((line) => (
                   <span key={line} className="v2-hero-greeting block whitespace-nowrap">
                     {line}{" "}
                   </span>
@@ -202,7 +204,7 @@ export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes }) => {
               <span className="mr-0.5 hidden self-center font-[family-name:var(--v2-font-mono)] text-[10px] uppercase tracking-[0.18em] text-[rgb(var(--v2-fg-4))] v2md:inline">
                 also:
               </span>
-              {V2_IDENTITY_CHIPS.map(({ label, hue }) => (
+              {copy.chips.map(({ label, hue }) => (
                 <span
                   key={label}
                   style={hueVars(hue)}
@@ -216,41 +218,28 @@ export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes }) => {
           </div>
 
           <div className="v2-hero-body mt-9 v2md:mt-0">
-            <p className={PARAGRAPH_CLASS}>
-              I build cool things on the internet — backends, side projects, and the occasional
-              experiment that ends in{" "}
-              <WowText onFire={() => trackAchievementEvent({ type: "hero:wow-clicked" })} />{" "}
-              I&apos;m stack-agnostic: Go one week, Python the next, something new after that. The
-              hard part is figuring out what to build; the rest is just prompting.
-            </p>
-            <p className={PARAGRAPH_CLASS}>
-              Currently a Senior Software Engineer at{" "}
-              <a
-                href="https://www.gep.com/"
-                target="_blank"
-                rel="noreferrer"
-                className="border-b border-[rgb(var(--v2-line-2))] text-[rgb(var(--v2-fg))]"
+            {copy.paragraphs.map((paragraph, index) => (
+              <p
+                key={index}
+                className={clsx(PARAGRAPH_CLASS, index === copy.paragraphs.length - 1 && "!mb-7")}
               >
-                GEP Worldwide
-              </a>
-              , shipping the kind of stuff I&apos;d nerd out about on a weekend anyway.
-            </p>
-            <p className={clsx(PARAGRAPH_CLASS, "!mb-7")}>
-              Outside work, I&apos;m usually travelling, reading non-fiction, swimming, or trying to
-              keep a gym routine alive.
-            </p>
+                {paragraph(
+                  <WowText onFire={() => trackAchievementEvent({ type: "hero:wow-clicked" })} />
+                )}
+              </p>
+            ))}
 
             <div className="flex flex-wrap items-center gap-3.5">
               <Link href={resumeHref}>
                 <a className="inline-flex items-center rounded-[var(--v2-radius-sm)] bg-[rgb(var(--v2-btn-bg))] px-[var(--v2-btn-px)] py-[var(--v2-btn-py)] text-sm font-[number:var(--v2-btn-weight)] tracking-[var(--v2-btn-tracking)] text-[rgb(var(--v2-btn-fg))]">
-                  {V2_HERO.cta.primary.label}
+                  {copy.buttons.resume}
                 </a>
               </Link>
               <a
                 href={V2_HERO.cta.secondary.href}
                 className="inline-flex items-center rounded-[var(--v2-radius-sm)] border border-[rgb(var(--v2-line-2))] px-[26px] py-[13px] text-sm font-medium text-[rgb(var(--v2-fg))]"
               >
-                {V2_HERO.cta.secondary.label}
+                {copy.buttons.contact}
               </a>
             </div>
           </div>
