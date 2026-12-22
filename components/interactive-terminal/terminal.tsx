@@ -207,9 +207,10 @@ export const Terminal: FC<TerminalProps> = ({
     if (!showIntro && !startupRenderedRef.current) {
       startupRenderedRef.current = true;
       addLines(showStartupBanner ? STARTUP_BANNER : COMMANDS.initial, 0);
-      // Focus input after mount
+      // Focus input after mount, unless the reader is already typing somewhere else
       setTimeout(
         () => {
+          if (document.activeElement?.matches("input, textarea")) return;
           inputRef.current?.focus({ preventScroll: true });
         },
         100
@@ -746,7 +747,6 @@ export const Terminal: FC<TerminalProps> = ({
             onChange={(e) => setCurrentInput(e.target.value)}
             onKeyDown={handleKeyDown}
             className="terminal-input ml-1 min-w-0 flex-1 border-none bg-transparent text-[#383a42] outline-none dark:text-[#D4D4D4]"
-            autoFocus
             spellCheck={false}
             autoComplete="off"
             autoCapitalize="off"

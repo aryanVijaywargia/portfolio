@@ -4,8 +4,6 @@ import { CopyEmail } from "./buttons";
 import styles from "./contact.module.css";
 import kit from "./kit.module.css";
 
-export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /** For people who would rather not fill in anything. */
 export const ContactDetails: FC = () => (
   <div className={styles.details}>
@@ -16,5 +14,6 @@ export const ContactDetails: FC = () => (
     <a href={SOCIAL_ACCOUNTS.github.href} target="_blank" rel="noreferrer" className={kit.link}>
       GitHub
     </a>
+    <span className={styles.place}>In India, open to work</span>
   </div>
 );
