@@ -1,3 +1,4 @@
+import type { FactId, MissionId } from "lib/boring/contract";
 import type { World } from "lib/boring/world/world";
 
 /**
@@ -36,6 +37,8 @@ export type Vehicle = {
   /** -1 left, 0 off, 1 right. */
   indicator: -1 | 0 | 1;
   braking: boolean;
+  /** Broken down by a job: it rolls to a stop and will not drive. */
+  stalled?: boolean;
 };
 
 export type TrafficState =
@@ -112,6 +115,12 @@ export type SimInput = {
   interact: boolean;
   namaste: boolean;
   recover: boolean;
+  /** Search by exact words (Q). Edge-triggered, like the two below. */
+  scan?: boolean;
+  /** Search by meaning (F). */
+  meaning?: boolean;
+  /** Skip the drive to the next job (T). */
+  skip?: boolean;
   /** Camera yaw, so walking is camera-relative. Same convention as heading. */
   cameraYaw: number;
 };
@@ -136,6 +145,8 @@ export type SimEvent =
   | { type: "namaste" }
   | { type: "ride"; phase: RidePhase; vehicle: number | null }
   | { type: "goodwill"; amount: number; reason: string }
+  | { type: "mission"; id: MissionId; phase: "started" | "checkpoint" | "done" }
+  | { type: "fact"; id: FactId }
   | { type: "close-call"; pedestrian: number };
 
 export type Density = { vehicles: number; pedestrians: number };
