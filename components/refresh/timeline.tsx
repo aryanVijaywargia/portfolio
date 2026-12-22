@@ -1,42 +1,12 @@
 import clsx from "clsx";
 import { FC, useEffect, useMemo, useRef, useState } from "react";
-import { TIMELINEOBJECT } from "content/timeline";
+import { COMMITS, Lane, LANES } from "./commits";
 import kit from "./kit.module.css";
 import { ICON_PATHS } from "./timeline-icons";
 import styles from "./timeline.module.css";
 
-type Lane = 0 | 1 | 2;
-
-const LANES = ["Things I did for fun", "Degree, then day job", "Research and internships"];
-
-/** Lane 1 is the main line; anything not listed here happened on it. */
-const BRANCHES: Record<string, Lane> = {
-  "First Python Project": 0,
-  "Deep Dive into ML": 0,
-  "First ML Project": 0,
-  "OpenCV Sudoku Solver": 0,
-  "Computer Vision Focus": 0,
-  "Forex Trading ML System": 0,
-  "Deep Handwriting Synthesis": 0,
-  "Continua launched": 0,
-  "ISRO-NESAC Research": 2,
-  "Omdena Netherlands Chapter": 2,
-  "IMD Research Intern": 2,
-  "Omdena ML Engineer": 2,
-  "IHub-Data IIIT Hyderabad": 2,
-};
-
-/** content/timeline tells these two stories twice, so each is kept once. */
-const REPEATS = new Set(["2022-01-01", "2022-05-01"]);
-
 const START = Date.parse("2019-05-01");
 const at = (date: string) => (Date.parse(date) - START) / (Date.now() - START);
-
-const COMMITS = Object.values(TIMELINEOBJECT)
-  .flat()
-  .filter(({ date }) => !REPEATS.has(date))
-  .sort((a, b) => a.date.localeCompare(b.date))
-  .map((event) => ({ ...event, lane: BRANCHES[event.heading] ?? (1 as Lane), x: at(event.date) }));
 
 /** For each commit, the one before it on the same lane, or -1. */
 const PREVIOUS = COMMITS.map(({ lane }, i) =>
@@ -77,7 +47,7 @@ const spread = (left: number, right: number, wanted: number) => {
     return xs;
   };
 
-  const dated = COMMITS.map(({ x }) => left + x * (right - left));
+  const dated = COMMITS.map(({ date }) => left + at(date) * (right - left));
   const ahead = pushRight(dated);
   const behind = pushLeft(dated);
   const earliest = pushRight(dated.map(() => left));

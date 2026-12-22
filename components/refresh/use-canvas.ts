@@ -9,6 +9,10 @@ export type Frame = {
   width: number;
   height: number;
   pointer: Pointer;
+  /** Milliseconds since the canvas appeared. */
+  time: number;
+  /** The reader asked for less motion, so this is the only frame they get. */
+  calm: boolean;
   /** Resolves a v2 colour token, such as "--v2-accent". */
   color: (token: string, alpha?: number) => string;
 };
@@ -27,6 +31,7 @@ export const useCanvas = (ref: RefObject<HTMLCanvasElement>, draw: (frame: Frame
     const style = getComputedStyle(canvas);
     const pointer: Pointer = { x: 0, y: 0, inside: false, speed: 0 };
     const tokens = new Map<string, string>();
+    const start = performance.now();
     let request = 0;
     let size = { width: 0, height: 0 };
 
@@ -40,7 +45,15 @@ export const useCanvas = (ref: RefObject<HTMLCanvasElement>, draw: (frame: Frame
 
     const tick = () => {
       context.clearRect(0, 0, size.width, size.height);
-      drawRef.current({ context, ...size, pointer, color });
+      context.font = `14px ${style.fontFamily}`;
+      drawRef.current({
+        context,
+        ...size,
+        pointer,
+        color,
+        time: performance.now() - start,
+        calm: Boolean(calm),
+      });
       pointer.speed *= 0.9;
       // Without motion there is one still frame, redrawn only when touched.
       if (!calm) request = requestAnimationFrame(tick);

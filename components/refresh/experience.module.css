@@ -54,92 +54,41 @@
   color: var(--fg-3);
 }
 
-.work {
-  margin-top: 24px;
+.scenes {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 18px 0 0 -10px;
 }
 
-.work h4 {
+.picture {
+  margin-top: 14px;
+}
+
+.detail .line {
+  margin: 18px 0 16px;
+  color: var(--fg);
+  font-size: 20px;
+  line-height: 1.45;
+}
+
+.account {
+  margin-top: 22px;
+  color: var(--fg-2);
+}
+
+.account h4 {
   color: var(--fg);
   font-size: 19px;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
 
-.work p {
-  margin-top: 5px;
-  color: var(--fg-2);
-}
-
-.work strong {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.race {
-  margin-top: 24px;
-  padding: 18px;
-  background: rgb(var(--v2-term));
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-
-.raceHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--fg);
-}
-
-.lanes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 16px;
-}
-
-.lanes h5 {
-  display: flex;
-  justify-content: space-between;
-  color: var(--fg-3);
-  font-weight: 400;
-}
-
-.lanes h5 span {
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
-}
-
-.lanes p {
-  min-height: 7.6em;
-  margin-top: 8px;
-  color: var(--fg-2);
-  font-family: var(--v2-font-mono);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.lanes i {
-  display: inline-block;
-  width: 8px;
-  height: 16px;
-  background: var(--accent);
-  vertical-align: -3px;
+.account p {
+  margin-top: 10px;
 }
 
 @media (max-width: 999px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 679px) {
-  .lanes {
-    gap: 16px;
-  }
-
-  .lanes p {
-    min-height: 13em;
-    font-size: 13px;
   }
 }

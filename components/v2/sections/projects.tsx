@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { FC, useCallback, useMemo, useRef, useState } from "react";
+import { FC, ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { PROJECTS } from "content/projects";
 import { V2_PROJECT_FALLBACK_HUE, V2_PROJECT_HUES, V2_SECTION_HEADINGS } from "content/v2";
 import { Image } from "components/image";
@@ -47,7 +47,9 @@ const primaryLinkFor = (project: Project) => {
   return null;
 };
 
-const ProjectCard: FC<{ project: Project; onOpen: () => void }> = ({ project, onOpen }) => {
+type ProjectCardProps = { project: Project; onOpen: () => void; cover?: ReactNode };
+
+const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, cover }) => {
   const hue = V2_PROJECT_HUES[project.name] ?? V2_PROJECT_FALLBACK_HUE;
   const primary = primaryLinkFor(project);
   const repository = (project as any).repository as string | undefined;
@@ -77,7 +79,13 @@ const ProjectCard: FC<{ project: Project; onOpen: () => void }> = ({ project, on
           project's own colour, so they are shown as drawn — the previous card
           pushed them through grayscale and luminosity blending, which threw all
           of that away. */}
-      {featuredImage
+      {cover
+        ? <div className="p-4 pb-0">
+            <div className="relative overflow-hidden rounded-[var(--v2-radius-md)] border border-[rgb(var(--hue)/0.28)]">
+              {cover}
+            </div>
+          </div>
+        : featuredImage
         ? <div className="p-4 pb-0">
             {/* `isolate` keeps the blend inside the cover: without it the
                 overlay would mix with the page behind the card. */}
@@ -172,7 +180,12 @@ const ProjectCard: FC<{ project: Project; onOpen: () => void }> = ({ project, on
   );
 };
 
-export const V2Projects: FC = () => {
+type V2ProjectsProps = {
+  /** Replaces a card's cover art, by project name. */
+  covers?: Record<string, ReactNode>;
+};
+
+export const V2Projects: FC<V2ProjectsProps> = ({ covers }) => {
   const { trackAchievementEvent } = useAchievementActions();
   const [filter, setFilter] = useState<string>(ALL);
   const railRef = useRef<HTMLDivElement>(null);
@@ -244,7 +257,7 @@ export const V2Projects: FC = () => {
               style={{ "--card-tilt": `${TILTS[index % TILTS.length]}deg` } as never}
               className="v2-project-card flex w-[82vw] max-w-[330px] shrink-0 snap-start v2sm:w-[330px] v2sm:max-w-none"
             >
-              <ProjectCard project={project} onOpen={handleOpen} />
+              <ProjectCard project={project} onOpen={handleOpen} cover={covers?.[project.name]} />
             </div>
           ))}
         </V2ScrollRail>

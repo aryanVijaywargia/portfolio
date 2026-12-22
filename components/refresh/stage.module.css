@@ -1,0 +1,170 @@
+.stage {
+  background: rgb(var(--v2-term));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.picture {
+  height: 250px;
+}
+
+.picture canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px 12px 10px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--fg-3);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.foot button {
+  flex: none;
+}
+
+/* Two answers, one wait */
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding: 18px;
+}
+
+.lanes h5 {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fg-3);
+  font-weight: 400;
+}
+
+.lanes h5 span {
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.lanes p {
+  margin-top: 8px;
+  color: var(--fg-2);
+  font-family: var(--v2-font-mono);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.lanes i {
+  display: inline-block;
+  width: 8px;
+  height: 16px;
+  background: var(--accent);
+  vertical-align: -3px;
+}
+
+/* An agent waiting for a person */
+.run {
+  display: grid;
+  height: 100%;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  padding: 18px;
+}
+
+.step {
+  display: flex;
+  align-items: flex-end;
+  padding: 9px 10px;
+  background: rgb(var(--v2-accent) / 0.1);
+  color: var(--fg-3);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.step[data-state="done"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.step[data-state="running"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--fg);
+}
+
+.run[data-down] .step {
+  opacity: 0.35;
+}
+
+/* Searches, and the ones already answered */
+.searches {
+  display: grid;
+  height: 100%;
+  align-content: center;
+  gap: 14px;
+  padding: 0 18px;
+}
+
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 16px;
+  padding: 5px 0;
+  color: var(--fg-3);
+  text-align: left;
+}
+
+.search b {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.search:hover b {
+  color: var(--accent);
+}
+
+.search:focus-visible {
+  outline: 2px solid var(--fg);
+}
+
+.track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 6px;
+  background: rgb(var(--v2-accent) / 0.12);
+}
+
+.track::after {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  content: "";
+  transform: scaleX(var(--part));
+  transform-origin: 0 50%;
+}
+
+@media (max-width: 679px) {
+  .lanes {
+    gap: 16px;
+    padding: 14px;
+  }
+
+  .lanes p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .run {
+    gap: 4px;
+    padding: 12px;
+  }
+
+  .step {
+    padding: 6px 5px;
+    font-size: 12.5px;
+  }
+}

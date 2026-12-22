@@ -105,15 +105,19 @@ const PIECES: PieceProps[] = [
   {
     id: "work",
     name: "Experience",
-    why: "The chart and the list were the same five rows twice. Now one list, plus a demo of the 5 s to 500 ms change.",
+    why: "Every piece of work has a small picture of what it did, one plain line, and the full account if you want it.",
     fresh: <Experience />,
     current: <V2Experience />,
   },
   {
     id: "projects",
     name: "Project cards",
-    why: "Every card runs the idea instead of showing a logo. Approve, kill, shake, be bullish.",
-    fresh: <Projects />,
+    why: "Your current cards, with the cover swapped for something that runs. Approve, kill, shake, be bullish.",
+    fresh: (
+      <div className={styles.current}>
+        <Projects />
+      </div>
+    ),
     current: <V2Projects />,
   },
   {

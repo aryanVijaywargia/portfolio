@@ -5,11 +5,7 @@ import kit from "./kit.module.css";
 import styles from "./projects.module.css";
 import { useCanvas } from "./use-canvas";
 
-const LESSONS = [
-  "Use pnpm here, not npm.",
-  "The tests need Postgres running.",
-  "Do not touch the legacy folder.",
-];
+const LESSONS = ["Use pnpm, not npm.", "Tests need Postgres.", "Leave legacy/ alone."];
 
 export const BrainDemo: FC = () => {
   const [learned, setLearned] = useState(2);
@@ -30,17 +26,17 @@ export const BrainDemo: FC = () => {
       <div className={styles.agent}>
         <b>Claude Code</b>
         {LESSONS.slice(0, learned).map((lesson) => (
-          <div key={lesson}>
-            learned: <span className={styles.lesson}>{lesson}</span>
+          <div key={lesson} className={styles.lesson}>
+            {lesson}
           </div>
         ))}
       </div>
       <div className={styles.agent} aria-live="polite">
-        <b>Codex, new session</b>
-        {approved === 0 ? <div>knows nothing yet</div> : null}
+        <b>Codex, later</b>
+        {approved === 0 ? <div>Knows nothing yet</div> : null}
         {LESSONS.slice(0, approved).map((lesson) => (
-          <div key={lesson}>
-            knows: <span className={styles.lesson}>{lesson}</span>
+          <div key={lesson} className={styles.lesson}>
+            {lesson}
           </div>
         ))}
       </div>
@@ -91,11 +87,11 @@ export const EngineDemo: FC = () => {
 
   const kills = worker - 1;
   const status = dead
-    ? `Worker ${worker} is dead. ${done} finished steps are safe.`
+    ? `Worker ${worker} is dead. ${done} steps are safe.`
     : finished
     ? kills
       ? `Done. You killed ${kills}, nothing ran twice.`
-      : "Done. You could have killed it, you know."
+      : "Done. You could have killed it."
     : `Worker ${worker} is on it.`;
 
   const stateOf = (index: number) => {
@@ -216,7 +212,7 @@ export const ForexDemo: FC = () => {
   return (
     <>
       <canvas ref={ref} aria-label="A made-up price chart that follows your mood" role="img" />
-      <span className={styles.hint}>Point high to be bullish. Prices invented on the spot.</span>
+      <span className={styles.hint}>Point high to be bullish. Fake prices.</span>
     </>
   );
 };
