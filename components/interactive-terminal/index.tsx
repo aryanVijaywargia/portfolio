@@ -187,10 +187,12 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
     setMode("terminal");
   };
 
-  const handleSwitchToChatbot = () => {
+  // Must stay the same function between renders: the terminal cancels its
+  // pending chatbot steps whenever this changes.
+  const handleSwitchToChatbot = useCallback(() => {
     setMode("chatbot");
     setIsExpanded(true);
-  };
+  }, []);
 
   const handleExitChatbot = () => {
     setSkipTerminalIntroOnce(true);
