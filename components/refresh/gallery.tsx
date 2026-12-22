@@ -1,23 +1,17 @@
-import { FC, ReactNode, useEffect, useState } from "react";
-import { AchievementProvider } from "components/achievements";
+import { FC, ReactNode, useState } from "react";
 import { SECTION_MESSAGES } from "components/ambient-messages";
-import { V2Container } from "components/v2/primitives";
-import { V2Experience } from "components/v2/sections/experience";
 import { V2Header } from "components/v2/sections/header";
-import { V2Projects } from "components/v2/sections/projects";
 import { V2Quiz } from "components/v2/sections/quiz";
 import { V2Timeline } from "components/v2/sections/timeline";
-import { V2VariantProvider } from "components/v2/variant";
 import { V2_SECTION_HEADINGS } from "content/v2";
 import { Buttons } from "./buttons";
 import { CurrentButtons, CurrentHeading, CurrentStats } from "./current";
 import { CursorGroup } from "./cursor-group";
-import { Experience } from "./experience";
 import styles from "./gallery.module.css";
 import { Heading } from "./heading";
 import kit from "./kit.module.css";
 import { NavBar } from "./nav-bar";
-import { Projects } from "./projects";
+import { PreviewShell } from "./preview-shell";
 import { Quiz } from "./quiz";
 import { Stats } from "./stats";
 import { Timeline } from "./timeline";
@@ -103,24 +97,6 @@ const PIECES: PieceProps[] = [
     current: <V2Timeline />,
   },
   {
-    id: "work",
-    name: "Experience",
-    why: "Every piece of work has a small picture of what it did, one plain line, and the full account if you want it.",
-    fresh: <Experience />,
-    current: <V2Experience />,
-  },
-  {
-    id: "projects",
-    name: "Project cards",
-    why: "Your current cards. Hover over one, or tap its cover on a phone, and the picture turns into something that runs.",
-    fresh: (
-      <div className={styles.current}>
-        <Projects />
-      </div>
-    ),
-    current: <V2Projects />,
-  },
-  {
     id: "questions",
     name: "Quiz",
     why: "Starts on question one and tells you straight away if you were wrong.",
@@ -129,36 +105,13 @@ const PIECES: PieceProps[] = [
   },
 ];
 
-export const Gallery: FC = () => {
-  // The page canvas belongs to <body>, which sits outside the token scope.
-  useEffect(() => {
-    document.body.setAttribute("data-v2", "");
-    document.body.setAttribute("data-v2-variant", "graphite");
-    return () => {
-      document.body.removeAttribute("data-v2");
-      document.body.removeAttribute("data-v2-variant");
-    };
-  }, []);
-
-  return (
-    <V2VariantProvider variant="graphite">
-      <AchievementProvider>
-        <div data-v2="" data-v2-variant="graphite" className={`${styles.page} ${kit.kit}`}>
-          <V2Container>
-            <div className={styles.intro}>
-              <h1>New parts for the site you already have</h1>
-              <p>
-                Same colours, same fonts, same terminal. Each part has a switch to compare it with
-                the one that is live now. The terminal, photo stack and code-editor form stay as
-                they are, because they were already the good bits.
-              </p>
-            </div>
-            {PIECES.map((piece) => (
-              <Piece key={piece.id} {...piece} />
-            ))}
-          </V2Container>
-        </div>
-      </AchievementProvider>
-    </V2VariantProvider>
-  );
-};
+export const Gallery: FC = () => (
+  <PreviewShell
+    title="New parts for the site you already have"
+    intro="Experience and the project cards have moved to the real page. These are the parts still waiting for a yes or a no, each with a switch to the one that is live now."
+  >
+    {PIECES.map((piece) => (
+      <Piece key={piece.id} {...piece} />
+    ))}
+  </PreviewShell>
+);

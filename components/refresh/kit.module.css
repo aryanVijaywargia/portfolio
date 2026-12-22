@@ -7,6 +7,8 @@
   --line: rgb(var(--v2-line-2));
   --accent: rgb(var(--v2-accent));
   --on-accent: rgb(var(--v2-bg));
+  font-size: 17px;
+  line-height: 1.55;
 }
 
 .item {

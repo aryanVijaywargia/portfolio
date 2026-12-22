@@ -6,6 +6,7 @@ import { V2_PROJECT_FALLBACK_HUE, V2_PROJECT_HUES, V2_SECTION_HEADINGS } from "c
 import { Image } from "components/image";
 import { useAchievementActions } from "components/achievements";
 import { V2Heading, V2Section, V2SectionHeader, hueVars } from "components/v2/primitives";
+import { PROJECT_DEMOS } from "components/refresh/project-demos";
 import { V2ScrollRail, V2ScrollRailControls } from "components/v2/scroll-rail";
 import { useScrollRail } from "components/v2/use-scroll-rail";
 
@@ -247,12 +248,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, demo }) => {
   );
 };
 
-type V2ProjectsProps = {
-  /** Plays over a card's cover while it is pointed at, by project name. */
-  demos?: Record<string, ReactNode>;
-};
-
-export const V2Projects: FC<V2ProjectsProps> = ({ demos }) => {
+export const V2Projects: FC = () => {
   const { trackAchievementEvent } = useAchievementActions();
   const [filter, setFilter] = useState<string>(ALL);
   const railRef = useRef<HTMLDivElement>(null);
@@ -324,7 +320,11 @@ export const V2Projects: FC<V2ProjectsProps> = ({ demos }) => {
               style={{ "--card-tilt": `${TILTS[index % TILTS.length]}deg` } as never}
               className="v2-project-card flex w-[82vw] max-w-[330px] shrink-0 snap-start v2sm:w-[330px] v2sm:max-w-none"
             >
-              <ProjectCard project={project} onOpen={handleOpen} demo={demos?.[project.name]} />
+              <ProjectCard
+                project={project}
+                onOpen={handleOpen}
+                demo={PROJECT_DEMOS[project.name]}
+              />
             </div>
           ))}
         </V2ScrollRail>

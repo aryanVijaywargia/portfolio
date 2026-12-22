@@ -1,7 +1,7 @@
 /* Fills a cover, which is about 296 by 155, so everything in it is sized for that. */
 .demo {
-  position: relative;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   background: rgb(var(--v2-term));
   font-size: 12.5px;

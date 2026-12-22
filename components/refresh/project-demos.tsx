@@ -1,13 +1,13 @@
 import clsx from "clsx";
 import { useInView } from "framer-motion";
-import { FC, useEffect, useRef, useState } from "react";
+import { FC, ReactNode, useEffect, useRef, useState } from "react";
 import kit from "./kit.module.css";
 import styles from "./projects.module.css";
 import { useCanvas } from "./use-canvas";
 
 const LESSONS = ["Use pnpm, not npm.", "Tests need Postgres.", "Leave legacy/ alone."];
 
-export const BrainDemo: FC = () => {
+const BrainDemo: FC = () => {
   const [learned, setLearned] = useState(2);
   const [approved, setApproved] = useState(1);
   const waiting = learned > approved;
@@ -54,7 +54,7 @@ const STEPS = ["Read ticket", "Search docs", "Call model", "Draft reply", "Ask h
 const STEP_MS = 900;
 const RECOVER_MS = 1100;
 
-export const EngineDemo: FC = () => {
+const EngineDemo: FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref);
   const [done, setDone] = useState(0);
@@ -119,7 +119,7 @@ export const EngineDemo: FC = () => {
   );
 };
 
-export const QuakeDemo: FC = () => {
+const QuakeDemo: FC = () => {
   const ref = useRef<HTMLCanvasElement>(null);
   const trace = useRef<number[]>([]);
   const step = useRef(0);
@@ -164,7 +164,7 @@ export const QuakeDemo: FC = () => {
 
 type Candle = { open: number; close: number; high: number; low: number };
 
-export const ForexDemo: FC = () => {
+const ForexDemo: FC = () => {
   const ref = useRef<HTMLCanvasElement>(null);
   const candles = useRef<Candle[]>([]);
   const ticks = useRef(0);
@@ -215,4 +215,20 @@ export const ForexDemo: FC = () => {
       <span className={styles.hint}>Point high to be bullish. Fake prices.</span>
     </>
   );
+};
+
+const framed = (Demo: FC) => (
+  <div className={kit.kit}>
+    <div className={styles.demo}>
+      <Demo />
+    </div>
+  </div>
+);
+
+/** A small running version of each project, sized to sit over its card's cover. */
+export const PROJECT_DEMOS: Record<string, ReactNode> = {
+  "Herdr Brain": framed(BrainDemo),
+  Continua: framed(EngineDemo),
+  "Earthquake Precursor Detection - ISRO-NESAC": framed(QuakeDemo),
+  "Forex Trading Recommendation System": framed(ForexDemo),
 };

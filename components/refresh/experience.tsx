@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { FC, useId, useLayoutEffect, useRef, useState } from "react";
+import { FC, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { EXPERIENCE_JOURNEY, ExperienceCompany } from "content/experience";
 import { COMPANIES_BY_RECENCY } from "lib/experience-timeline";
 import { CursorGroup } from "./cursor-group";
@@ -17,7 +18,6 @@ const inWords = (duration: string) => duration.replace("mo", "months").replace("
 const Story: FC<{ company: ExperienceCompany }> = ({ company }) => {
   const frameId = useId();
   const switchRef = useRef<HTMLButtonElement>(null);
-  const switchTop = useRef<number | null>(null);
   const [reading, setReading] = useState(false);
   const scenes = SCENES[company.id];
   const [name, setName] = useState(scenes[0].name);
@@ -29,16 +29,11 @@ const Story: FC<{ company: ExperienceCompany }> = ({ company }) => {
 
   const swap = () => {
     // Long text pushes the button down, so going back keeps it under the pointer.
-    switchTop.current = reading ? switchRef.current!.getBoundingClientRect().top : null;
-    setReading(!reading);
+    const top = () => switchRef.current!.getBoundingClientRect().top;
+    const before = top();
+    flushSync(() => setReading(!reading));
+    if (reading) window.scrollBy({ top: top() - before, behavior: "instant" as ScrollBehavior });
   };
-
-  useLayoutEffect(() => {
-    if (switchTop.current === null) return;
-    const moved = switchRef.current!.getBoundingClientRect().top - switchTop.current;
-    switchTop.current = null;
-    window.scrollBy({ top: moved, behavior: "instant" as ScrollBehavior });
-  }, [reading]);
 
   return (
     <div className={styles.detail}>
@@ -112,12 +107,12 @@ const Story: FC<{ company: ExperienceCompany }> = ({ company }) => {
 };
 
 /** The gantt and the list below it said the same thing, so now they are one. */
-export const Experience: FC = () => {
+export const Experience: FC<{ onSelect?: (id: string) => void }> = ({ onSelect }) => {
   const [selectedId, setSelectedId] = useState(COMPANIES_BY_RECENCY[0].id);
   const selected = COMPANIES_BY_RECENCY.find(({ id }) => id === selectedId)!;
 
   return (
-    <div className={styles.layout}>
+    <div className={clsx(kit.kit, styles.layout)}>
       <CursorGroup active={selectedId} label="Places I have worked" className={styles.jobs}>
         {(at) =>
           COMPANIES_BY_RECENCY.map(({ id, company, roleShort, duration, live, timeline }) => {
@@ -131,10 +126,14 @@ export const Experience: FC = () => {
                 data-at={at === id || undefined}
                 aria-pressed={selectedId === id}
                 className={styles.job}
-                onClick={() => setSelectedId(id)}
+                onClick={() => {
+                  setSelectedId(id);
+                  onSelect?.(id);
+                }}
               >
                 <b>{company}</b>
-                <span>{live ? spell(months + 1) : inWords(duration)}</span>
+                {/* The page is cached, so the server may be a month behind the reader. */}
+                <span suppressHydrationWarning>{live ? spell(months + 1) : inWords(duration)}</span>
                 <span>{roleShort}</span>
                 <span
                   aria-hidden="true"
