@@ -1,0 +1,69 @@
+.page {
+  min-height: 100vh;
+  padding: 56px 0 120px;
+}
+
+.intro {
+  max-width: 46rem;
+}
+
+.intro h1 {
+  color: rgb(var(--v2-fg));
+  font-family: var(--v2-font-display);
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+}
+
+.intro p {
+  margin-top: 16px;
+  color: rgb(var(--v2-fg-2));
+}
+
+.piece {
+  margin-top: 88px;
+  scroll-margin-top: 24px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 32px;
+  margin-bottom: 36px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgb(var(--v2-line-2));
+}
+
+.bar strong {
+  color: rgb(var(--v2-fg));
+  font-weight: 600;
+}
+
+.bar p {
+  max-width: 44rem;
+}
+
+.switch {
+  display: flex;
+}
+
+/* The live sections are built to fill a screen. Here they only need their size. */
+.current section {
+  min-height: 0;
+  padding: 0;
+}
+
+.current section > div {
+  padding-inline: 0;
+}
+
+.current [data-v2-header] {
+  position: relative;
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1 !important;
+  transform: none !important;
+}

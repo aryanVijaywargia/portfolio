@@ -1,0 +1,22 @@
+.group {
+  position: relative;
+}
+
+.block {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: rgb(var(--v2-accent));
+  transition: transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1),
+    width 0.16s cubic-bezier(0.2, 0.9, 0.3, 1), height 0.16s;
+}
+
+.group [data-cursor] {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    transition: none;
+  }
+}

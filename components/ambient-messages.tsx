@@ -7,7 +7,7 @@ type AmbientSection = {
   surprise: string;
 };
 
-const SECTION_MESSAGES: readonly AmbientSection[] = [
+export const SECTION_MESSAGES: readonly AmbientSection[] = [
   {
     selector: "#about",
     messages: [

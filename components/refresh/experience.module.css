@@ -1,0 +1,98 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 40px clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+
+.jobs {
+  display: grid;
+}
+
+.job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 14px;
+  padding: 13px 14px 26px;
+  color: var(--fg-3);
+  text-align: left;
+  transition: color 0.1s;
+}
+
+.job b {
+  color: var(--fg);
+  font-family: var(--v2-font-display);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.job[data-at],
+.job[data-at] b {
+  color: var(--on-accent);
+}
+
+.bar {
+  position: absolute;
+  bottom: 12px;
+  height: 5px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+.detail h3 {
+  color: var(--fg);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.role {
+  margin-top: 6px;
+  color: var(--fg-3);
+}
+
+.scenes {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 18px 0 0 -10px;
+}
+
+.frame {
+  margin-top: 14px;
+}
+
+.detail .line {
+  margin: 18px 0 16px;
+  color: var(--fg);
+  font-size: 20px;
+  line-height: 1.45;
+}
+
+/* At least as tall as the stage it replaces: a 250px picture and its 61px foot. */
+.account {
+  min-height: 311px;
+  padding: 18px;
+  background: rgb(var(--v2-term));
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-2);
+}
+
+.account h4 {
+  color: var(--fg);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.account p {
+  margin-top: 10px;
+}
+
+@media (max-width: 999px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
