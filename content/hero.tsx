@@ -16,22 +16,22 @@ export const HERO = {
     {
       name: "Go",
       brand: "#00ADD8",
-      Icon: ({ className }) => <SiGo className={className} />,
+      Icon: ({ className }) => <SiGo className={className} aria-hidden="true" />,
     },
     {
       name: "C#",
       brand: "#239120",
-      Icon: ({ className }) => <SiCsharp className={className} />,
+      Icon: ({ className }) => <SiCsharp className={className} aria-hidden="true" />,
     },
     {
       name: "TypeScript",
       brand: "#3178C6",
-      Icon: ({ className }) => <SiTypescript className={className} />,
+      Icon: ({ className }) => <SiTypescript className={className} aria-hidden="true" />,
     },
     {
       name: "Python",
       brand: "#3776AB",
-      Icon: ({ className }) => <SiPython className={className} />,
+      Icon: ({ className }) => <SiPython className={className} aria-hidden="true" />,
     },
   ] as const,
   body: (onWowClick?: () => void) => (

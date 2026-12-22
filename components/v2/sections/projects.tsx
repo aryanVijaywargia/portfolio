@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { FC, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PROJECTS } from "content/projects";
 import { V2_PROJECT_FALLBACK_HUE, V2_PROJECT_HUES, V2_SECTION_HEADINGS } from "content/v2";
@@ -167,7 +167,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, demo }) => {
                 : null}
               <AnimatePresence>
                 {demo && playing
-                  ? <motion.div
+                  ? <m.div
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
@@ -175,7 +175,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, demo }) => {
                       className="absolute inset-0"
                     >
                       {demo}
-                    </motion.div>
+                    </m.div>
                   : null}
               </AnimatePresence>
             </div>

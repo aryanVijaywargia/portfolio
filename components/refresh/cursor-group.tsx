@@ -47,7 +47,7 @@ export const CursorGroup: FC<CursorGroupProps> = ({
         }
       );
     };
-    measure();
+    // Also reports once on its own, so there is no forced layout on mount.
     const observer = new ResizeObserver(measure);
     observer.observe(group);
     return () => observer.disconnect();

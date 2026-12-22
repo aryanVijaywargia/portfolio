@@ -1,6 +1,6 @@
 import { useAchievementActions } from "components/achievements";
 import { FC, useState, useEffect, useCallback, useRef } from "react";
-import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
+import { m, AnimatePresence, LayoutGroup } from "framer-motion";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { Terminal } from "./terminal";
@@ -482,7 +482,7 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
       />;
 
   const terminalWindow = (
-    <motion.figure
+    <m.figure
       layout
       layoutId="terminal-window"
       transition={layoutTransition}
@@ -496,7 +496,7 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
       onClick={isModal ? (e) => e.stopPropagation() : undefined}
     >
       {mode === "scratchpad"
-        ? <motion.header
+        ? <m.header
             layout="position"
             className="notes-titlebar flex h-12 shrink-0 items-center justify-between gap-3 border-b border-black/10 px-3 dark:border-white/10 sm:px-4"
           >
@@ -557,9 +557,9 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
                 </kbd>
               </button>
             </div>
-          </motion.header>
+          </m.header>
         : /* macOS Window Title Bar */
-          <motion.header
+          <m.header
             layout="position"
             className="terminal-titlebar flex h-8 items-center rounded-t-lg border-b border-[#cccccc] bg-[#dddddd] px-3 dark:border-[#1e293b]/60 dark:bg-[#0f172a]/90"
           >
@@ -691,7 +691,7 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
                 />
               )}
             </div>
-          </motion.header>}
+          </m.header>}
 
       {/* Content */}
       <main
@@ -763,7 +763,7 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
           background: rgba(24, 24, 27, 0.96);
         }
       `}</style>
-    </motion.figure>
+    </m.figure>
   );
 
   return (
@@ -775,7 +775,7 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
         createPortal(
           <>
             <AnimatePresence>
-              <motion.div
+              <m.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

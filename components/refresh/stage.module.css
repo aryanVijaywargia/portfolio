@@ -39,14 +39,14 @@
   padding: 18px;
 }
 
-.lanes h5 {
+.lanes h4 {
   display: flex;
   justify-content: space-between;
   color: var(--fg-3);
   font-weight: 400;
 }
 
-.lanes h5 span {
+.lanes h4 span {
   color: var(--fg);
   font-variant-numeric: tabular-nums;
 }

@@ -125,14 +125,14 @@ export const useHeaderReveal = ({
       schedule();
     };
 
-    measure();
-    update();
-
     const hero = document.querySelector(heroSelector);
     const observer =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
     if (hero) observer?.observe(hero);
     observer?.observe(header);
+    // The observer reports once on its own, after the browser's own layout.
+    // Measuring here as well would force an extra one during hydration.
+    if (!observer) handleResize();
 
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", handleResize, { passive: true });

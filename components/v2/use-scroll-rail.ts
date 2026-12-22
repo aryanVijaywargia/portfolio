@@ -51,12 +51,14 @@ export const useScrollRail = (
       setNav({ prev: rail.scrollLeft > 1, next: max - rail.scrollLeft > 1 });
     };
 
-    update();
+    // The observer reports once on its own, after the browser's own layout.
+    // Measuring here instead would force an extra one during hydration.
+    const observer = new ResizeObserver(update);
+    observer.observe(rail);
     rail.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update, { passive: true });
     return () => {
+      observer.disconnect();
       rail.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
     };
   }, [railRef, resetKey]);
 

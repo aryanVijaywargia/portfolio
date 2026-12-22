@@ -1,7 +1,7 @@
 // components/interactive-terminal/terminal-chatbot.tsx
 import { FC, useState, useRef, useEffect, KeyboardEvent } from "react";
 import { useChatbot } from "components/_stores/chatbot-store";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { getMusicRequestKind } from "lib/music/radio-stations";
 import type { MusicRequestKind, RadioStation } from "lib/music/radio-stations";
 
@@ -125,7 +125,7 @@ export const TerminalChatbot: FC<TerminalChatbotProps> = ({
         className="terminal-chatbot-messages scrollbar-none min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-3"
       >
         {messages.length === 0 && (
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3 }}
@@ -147,13 +147,13 @@ export const TerminalChatbot: FC<TerminalChatbotProps> = ({
               Ask me anything or type{" "}
               <span className="text-[#0d7377] dark:text-[#4EC9B0]">'exit'</span> to return.
             </div>
-          </motion.div>
+          </m.div>
         )}
 
         <div className="space-y-3">
           <AnimatePresence>
             {messages.map((msg) => (
-              <motion.div
+              <m.div
                 key={msg.id}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -169,13 +169,13 @@ export const TerminalChatbot: FC<TerminalChatbotProps> = ({
                   <span className="select-none text-[#94a3b8] dark:text-[#6A6A6A]">›</span>
                   <span className="text-[#383a42] dark:text-[#D4D4D4]">{msg.content}</span>
                 </div>
-              </motion.div>
+              </m.div>
             ))}
           </AnimatePresence>
 
           {/* Loading state */}
           {isLoading && (
-            <motion.div
+            <m.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.15 }}
@@ -184,14 +184,14 @@ export const TerminalChatbot: FC<TerminalChatbotProps> = ({
               <span className="select-none text-[#0d7377] dark:text-[#4EC9B0]">byte</span>
               <span className="select-none text-[#94a3b8] dark:text-[#6A6A6A]">›</span>
               <span className="text-[#4078f2] dark:text-[#3794FF]">
-                <motion.span
+                <m.span
                   animate={{ opacity: [1, 0.3, 1] }}
                   transition={{ duration: 1, repeat: Infinity }}
                 >
                   *sniffing around*...
-                </motion.span>
+                </m.span>
               </span>
-            </motion.div>
+            </m.div>
           )}
         </div>
       </div>

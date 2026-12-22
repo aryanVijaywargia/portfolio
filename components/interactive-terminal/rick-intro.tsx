@@ -147,6 +147,9 @@ export const RickIntro: FC<RickIntroProps> = ({ onComplete }) => {
   useEffect(() => {
     const wrapper = containerRef.current;
     if (!wrapper || !pinnedRef.current) return;
+    // Nothing is typed yet, and reading scrollHeight here would force a layout
+    // of the whole page while it is still hydrating.
+    if (!displayedText && !completedLines.length) return;
     wrapper.scrollTop = wrapper.scrollHeight;
   }, [displayedText, completedLines, allDone]);
 
@@ -182,6 +185,10 @@ export const RickIntro: FC<RickIntroProps> = ({ onComplete }) => {
             <div className="dialogue-line current">
               {displayedText}
               <span className="cursor">_</span>
+              {/* Holds the line's full height, so it never re-wraps mid-word. */}
+              <span className="untyped" aria-hidden="true">
+                {INTRO_LINES[currentLineIndex].slice(displayedText.length)}
+              </span>
             </div>
           )}
           {allDone && (
@@ -292,6 +299,10 @@ export const RickIntro: FC<RickIntroProps> = ({ onComplete }) => {
           50% {
             opacity: 0.8;
           }
+        }
+
+        .untyped {
+          visibility: hidden;
         }
 
         .cursor {
