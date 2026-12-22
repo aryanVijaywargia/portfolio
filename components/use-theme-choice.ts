@@ -19,10 +19,11 @@ const nextChoice = (choice: ThemeChoice, deviceTheme: "light" | "dark"): ThemeCh
  *
  * next-themes is the site-wide source; styles key off the `dark` class it
  * writes onto <html>, so switching is pure CSS. `choice` is undefined until
- * mount because the server cannot know the stored setting.
+ * mount because the server cannot know the stored setting. `shown` is the theme on
+ * screen, which for "system" is the device's.
  */
 export const useThemeChoice = () => {
-  const { theme, systemTheme, setTheme } = useTheme();
+  const { theme, resolvedTheme, systemTheme, setTheme } = useTheme();
   const { trackAchievementEvent } = useAchievementActions();
   const [mounted, setMounted] = useState(false);
 
@@ -35,5 +36,10 @@ export const useThemeChoice = () => {
     trackAchievementEvent({ type: "hero:theme-toggled" });
   };
 
-  return { choice, next: nextChoice(choice ?? "system", systemTheme ?? "dark"), choose };
+  return {
+    choice,
+    next: nextChoice(choice ?? "system", systemTheme ?? "dark"),
+    shown: mounted && resolvedTheme === "light" ? ("light" as const) : ("dark" as const),
+    choose,
+  };
 };
