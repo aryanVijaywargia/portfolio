@@ -1,6 +1,5 @@
 import dynamic from "next/dynamic";
-import { useTheme } from "next-themes";
-import { FC, useEffect, useRef } from "react";
+import { FC, useEffect } from "react";
 import { AchievementProvider } from "components/achievements";
 import type { ScratchpadNote } from "lib/scratchpad";
 import { V2Variant, V2VariantProvider } from "components/v2/variant";
@@ -40,20 +39,13 @@ type PortfolioV2Props = {
  * already correct on the first paint.
  */
 export const PortfolioV2: FC<PortfolioV2Props> = ({ variant, initialScratchpadNotes }) => {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const { resolvedTheme } = useTheme();
-
   // This subtree paints the page background, but overscroll rubber-banding
-  // reveals the canvas behind it, which <body> owns. The tokens are scoped to
-  // the v2 root, so the resolved colour is read off that node and mirrored onto
-  // <body> rather than referencing a custom property that is out of scope there.
+  // reveals the canvas behind it, which <body> owns. The markers below bring the
+  // tokens into scope there, and the token keeps the colour in step with the theme.
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
     const { body } = document;
     const previous = body.style.backgroundColor;
-    body.style.backgroundColor = getComputedStyle(root).backgroundColor;
+    body.style.backgroundColor = "rgb(var(--v2-bg))";
 
     // The terminal portals its expanded modes (Byte, games, scratchpad) to
     // <body>, which sits outside this subtree. Mirroring the markers there lets
@@ -66,12 +58,12 @@ export const PortfolioV2: FC<PortfolioV2Props> = ({ variant, initialScratchpadNo
       body.removeAttribute("data-v2");
       body.removeAttribute("data-v2-variant");
     };
-  }, [variant, resolvedTheme]);
+  }, [variant]);
 
   return (
     <V2VariantProvider variant={variant}>
       <AchievementProvider>
-        <div ref={rootRef} data-v2="" data-v2-variant={variant} className="min-h-screen">
+        <div data-v2="" data-v2-variant={variant} className="min-h-screen">
           <V2Header />
           <V2Hero initialScratchpadNotes={initialScratchpadNotes} />
           <V2About />

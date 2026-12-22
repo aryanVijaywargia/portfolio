@@ -1,7 +1,6 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useTheme } from "next-themes";
-import { FC, PropsWithChildren, ReactNode, useEffect, useRef } from "react";
+import { FC, PropsWithChildren, ReactNode, useEffect } from "react";
 import { V2Brand } from "components/v2/brand";
 import { V2ThemeToggle } from "components/v2/theme-toggle";
 import { V2Footer } from "components/v2/sections/footer";
@@ -38,27 +37,21 @@ export const ErrorPageLayout: FC<PropsWithChildren<{ footerNote?: ReactNode }>> 
   children,
   footerNote,
 }) => {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const { resolvedTheme } = useTheme();
-
   // Overscroll rubber-banding reveals <body>, which paints the canvas behind
-  // the page. Tokens resolve on <html>, so the colour is read off this subtree
-  // and mirrored down. See components/v2/portfolio-v2 for the same treatment.
+  // the page. Tokens resolve on <html>, so <body> inherits this one. See
+  // components/v2/portfolio-v2 for the same treatment.
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return undefined;
-
     const { body } = document;
     const previous = body.style.backgroundColor;
-    body.style.backgroundColor = getComputedStyle(root).backgroundColor;
+    body.style.backgroundColor = "rgb(var(--v2-bg))";
 
     return () => {
       body.style.backgroundColor = previous;
     };
-  }, [resolvedTheme]);
+  }, []);
 
   return (
-    <div ref={rootRef} data-v2="" className="flex min-h-screen flex-col bg-[rgb(var(--v2-bg))]">
+    <div data-v2="" className="flex min-h-screen flex-col bg-[rgb(var(--v2-bg))]">
       <Head>
         <script dangerouslySetInnerHTML={{ __html: NOT_FOUND_SKIN_SCRIPT }} />
         <noscript>
