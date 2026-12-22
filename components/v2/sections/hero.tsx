@@ -117,6 +117,7 @@ export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes }) => {
               the sliding track, which is what the wide layout has always
               shown. Only one is ever visible. */}
           <V2ThemeToggle
+            withSystem
             className={clsx(
               RAIL_BUTTON_CLASS,
               "v2sm:hidden",

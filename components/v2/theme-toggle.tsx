@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { FC } from "react";
-import { ThemeButton } from "components/theme-button";
+import { ThemeButton, ThemeButtonProps } from "components/theme-button";
 import { ThemeSwitch } from "components/theme-switch";
 import { V2_CONTROL_CLASS } from "components/v2/primitives";
 
@@ -11,11 +11,9 @@ import { V2_CONTROL_CLASS } from "components/v2/primitives";
  * button, so the presentation comes in from the caller — only the behaviour is
  * shared. The two places stay visually distinct, as they do on the v1 site.
  */
-export const V2ThemeToggle: FC<{ className?: string; glyphClassName?: string }> = ({
-  className,
-  glyphClassName,
-}) => (
+export const V2ThemeToggle: FC<ThemeButtonProps> = ({ className, glyphClassName, withSystem }) => (
   <ThemeButton
+    withSystem={withSystem}
     className={className ?? V2_CONTROL_CLASS}
     glyphClassName={clsx("h-5 w-5", glyphClassName)}
   />

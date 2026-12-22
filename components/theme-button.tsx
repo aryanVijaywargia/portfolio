@@ -2,19 +2,25 @@ import { FC } from "react";
 import { THEME_GLYPHS } from "components/icons/theme-glyphs";
 import { useThemeChoice } from "components/use-theme-choice";
 
-/** One icon that shows the current theme setting and steps to the next one. */
-export const ThemeButton: FC<{ className?: string; glyphClassName?: string }> = ({
-  className,
-  glyphClassName,
-}) => {
-  const { choice, next, choose } = useThemeChoice();
-  const Glyph = THEME_GLYPHS[choice ?? "system"];
-  const label = choice ? `Theme: ${choice}. Switch to ${next}` : "Switch colour theme";
+export type ThemeButtonProps = {
+  className?: string;
+  glyphClassName?: string;
+  /** Adds "system" as a third step, for places with no other way to choose it. */
+  withSystem?: boolean;
+};
+
+/** One icon that shows the theme on screen and switches to the other one. */
+export const ThemeButton: FC<ThemeButtonProps> = ({ className, glyphClassName, withSystem }) => {
+  const { choice, next, shown, choose } = useThemeChoice();
+  const current = withSystem ? choice ?? "system" : shown;
+  const target = withSystem ? next : shown === "dark" ? "light" : "dark";
+  const Glyph = THEME_GLYPHS[current];
+  const label = choice ? `Theme: ${current}. Switch to ${target}` : "Switch colour theme";
 
   return (
     <button
       type="button"
-      onClick={() => choose(next)}
+      onClick={() => choose(target)}
       aria-label={label}
       title={label}
       className={className}
