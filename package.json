@@ -13,7 +13,11 @@
     "export": "next build && next export -o .export",
     "analyze": "ANALYZE=true next build",
     "supabase:link": "supabase link --project-ref qmtbmnaxhyxxprljsqxv",
-    "supabase:push": "supabase db push"
+    "supabase:push": "supabase db push",
+    "game:map:fetch": "tsx scripts/boring/map/fetch.ts",
+    "game:map:build": "tsx scripts/boring/map/build.ts",
+    "test:game": "tsx --tsconfig tsconfig.boring.json --test \"{lib,components,content,scripts}/boring/**/*.test.ts\"",
+    "typecheck:game": "tsc --project tsconfig.boring.json --pretty false"
   },
   "engines": {
     "node": "24.x"
@@ -26,6 +30,7 @@
     "@headlessui/react": "^1.7.2",
     "@heroicons/react": "^2.0.11",
     "@react-icons/all-files": "^4.1.0",
+    "@react-three/fiber": "8.18.0",
     "@types/prismjs": "^1.26.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.0.0",
@@ -46,6 +51,7 @@
     "react-use": "^17.4.0",
     "rimraf": "^5.0.1",
     "short-uuid": "^4.2.0",
+    "three": "0.170.0",
     "twitter-api-sdk": "^1.1.0",
     "zod": "^3.20.2",
     "zustand": "^4.1.1"
@@ -60,6 +66,7 @@
     "@types/node": "^18.7.18",
     "@types/react": "^18.0.20",
     "@types/react-dom": "^18.0.6",
+    "@types/three": "0.170.0",
     "autoprefixer": "10.4.5",
     "clsx": "^1.2.1",
     "csstype": "^3.2.3",
@@ -73,6 +80,7 @@
     "tailwind-children": "^0.5.0",
     "tailwind-gradient-mask-image": "^1.0.0",
     "tailwindcss": "^3.1.8",
+    "tsx": "4.19.2",
     "type-fest": "^3.0.0",
     "typescript": "^4.8.3"
   },
