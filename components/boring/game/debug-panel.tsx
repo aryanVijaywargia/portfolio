@@ -1,19 +1,26 @@
+import type { CameraRig } from "lib/boring/sim/camera-rig";
 import type { GameSim } from "lib/boring/sim/game-sim";
 import { FC, useEffect } from "react";
 
 import styles from "./game.module.scss";
 import type { FrameStats } from "./scene";
 
-type DebugPanelProps = { sim: GameSim; stats: FrameStats; phase: string; quality: string };
+type DebugPanelProps = {
+  sim: GameSim;
+  rig: CameraRig;
+  stats: FrameStats;
+  phase: string;
+  quality: string;
+};
 
-/** Shown with `?debug` in the address. Also puts the simulation on `window.boring`. */
-export const DebugPanel: FC<DebugPanelProps> = ({ sim, stats, phase, quality }) => {
+/** Shown with `?debug` in the address. Also puts the simulation and camera on `window`. */
+export const DebugPanel: FC<DebugPanelProps> = ({ sim, rig, stats, phase, quality }) => {
   useEffect(() => {
-    Object.assign(window, { boring: sim });
+    Object.assign(window, { boring: sim, boringCamera: rig });
     return () => {
-      Object.assign(window, { boring: undefined });
+      Object.assign(window, { boring: undefined, boringCamera: undefined });
     };
-  }, [sim]);
+  }, [rig, sim]);
   const { player, pedestrians } = sim.ctx;
   const traffic = sim.traffic.debug();
   const stuck = traffic.vehicles.filter(({ stuckFor }) => stuckFor > 5);

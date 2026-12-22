@@ -4,14 +4,13 @@ type Point = readonly [number, number];
 
 const SCALE = 0.5;
 const COLORS = {
-  land: "#2b2a30",
-  water: "#4fa3a3",
-  green: "#5b7448",
-  road: "#d8cdb6",
-  main: "#fff6e0",
-  rail: "#8d8378",
-  route: "#e9b949",
-  player: "#df604f",
+  land: "#23262b",
+  water: "#2f5d6b",
+  green: "#3f4d35",
+  road: "#8b8f96",
+  main: "#d5d8dc",
+  route: "#ffb84d",
+  player: "#ffffff",
   ink: "#17181d",
 };
 
@@ -22,7 +21,7 @@ const trace = (context: CanvasRenderingContext2D, points: readonly Point[]) => {
 
 /** The whole city once, from the same data the roads are built from. */
 export const drawCityMap = (world: World) => {
-  const { bounds, waters, greens, rails } = world.data;
+  const { bounds, waters, greens } = world.data;
   const canvas = document.createElement("canvas");
   canvas.width = (bounds.maxX - bounds.minX) * SCALE;
   canvas.height = (bounds.maxZ - bounds.minZ) * SCALE;
@@ -40,12 +39,6 @@ export const drawCityMap = (world: World) => {
   waters.forEach(fill(COLORS.water));
   context.lineCap = "round";
   context.lineJoin = "round";
-  context.strokeStyle = COLORS.rail;
-  context.lineWidth = 3;
-  rails.forEach((rail) => {
-    trace(context, rail);
-    context.stroke();
-  });
   world.roads.forEach((road) => {
     trace(context, road.pts);
     context.strokeStyle = road.cls === "primary" ? COLORS.main : COLORS.road;
@@ -65,7 +58,7 @@ export type MinimapView = {
   target: Point | null;
 };
 
-/** Circular GPS, turned so that up on the map is up on the screen. */
+/** GPS map, turned so that up on the map is up on the screen. */
 export const drawMinimap = (
   canvas: HTMLCanvasElement,
   city: HTMLCanvasElement,
@@ -73,13 +66,13 @@ export const drawMinimap = (
   view: MinimapView
 ) => {
   const context = canvas.getContext("2d")!;
-  const size = canvas.width;
+  const { width, height } = canvas;
   const { bounds, landmarks } = world.data;
-  const zoom = (size / 2) * (view.driving ? 1 / 190 : 1 / 120);
+  const zoom = height / 2 / (view.driving ? 95 : 60);
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.fillStyle = COLORS.land;
-  context.fillRect(0, 0, size, size);
-  context.translate(size / 2, size / 2);
+  context.fillRect(0, 0, width, height);
+  context.translate(width / 2, height / 2);
   context.scale(zoom, zoom);
   // World +Z is down on an unturned canvas, so a camera facing +Z needs half a turn.
   context.rotate(view.yaw + Math.PI);
@@ -114,8 +107,12 @@ export const drawMinimap = (
   if (view.target) {
     const dx = view.target[0] - view.x;
     const dz = view.target[1] - view.z;
-    const reach = (size / 2 - 16) / zoom;
-    const pull = Math.min(1, reach / (Math.hypot(dx, dz) || 1));
+    // Kept inside the frame, measured along the turned map's own axes.
+    const cos = Math.cos(view.yaw + Math.PI);
+    const sin = Math.sin(view.yaw + Math.PI);
+    const across = Math.abs(dx * cos - dz * sin) * zoom || 1;
+    const down = Math.abs(dx * sin + dz * cos) * zoom || 1;
+    const pull = Math.min(1, (width / 2 - 16) / across, (height / 2 - 16) / down);
     context.beginPath();
     context.arc(view.x + dx * pull, view.z + dz * pull, 10 / zoom, 0, Math.PI * 2);
     context.fillStyle = COLORS.route;
@@ -135,7 +132,7 @@ export const drawMinimap = (
   context.closePath();
   context.fillStyle = COLORS.player;
   context.fill();
-  context.strokeStyle = COLORS.main;
+  context.strokeStyle = COLORS.ink;
   context.lineWidth = 3;
   context.stroke();
 };

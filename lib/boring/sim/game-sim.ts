@@ -115,7 +115,7 @@ export class GameSim {
   prompt(): Prompt | null {
     const { player } = this.ctx;
     const view = this.missions?.view;
-    if (view?.prompt?.key === "E") return null;
+    if (view?.prompt?.key === "E" || this.player.isHeld) return null;
     if (player.mode === "driving") {
       return Math.abs(player.speed) < 3 ? { action: "interact", text: "Get out" } : null;
     }

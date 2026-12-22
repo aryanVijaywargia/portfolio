@@ -1,24 +1,25 @@
-# Boring Mode game documentation
+# Boring Mode
 
-`/boring` is an original, peaceful, open-world portfolio game set in a compressed version of
-central Bhopal. These documents are the implementation contract for the vertical slice.
+`/boring` is a small third-person game set on the Bhopal lakefront. Three short jobs each work like
+something Aryan built, and the real figure appears as the player finishes the step that shows it.
 
-- [Chinatown Wars-inspired visual and gameplay reference](./chinatown-wars-reference.md)
-- [Peaceful interaction language and three-mission design bible](./game-design-bible.md)
-- [Offline Bhopal map data pipeline](./map-data.md)
-- [Art direction](./art-direction.md)
+- [Plan](./plan.md): jobs, facts, camera and movement numbers, graphics and budgets
+- [Map pipeline](./map-data.md): from OpenStreetMap to the playable streets
+- [Look](./look): reference screenshots at high and low quality
 
-The game borrows a design grammar—an angled overhead camera, compact objectives, cel-shaded
-geometry, comic panels, and a PDA/GPS flow. It does not contain Rockstar assets, code, branding,
-fonts, audio, dialogue, maps, mission text, or extracted game data.
+Everything is original. Nothing comes from another game, and there is no theft, violence or police.
 
 ## Where things are
 
-- `lib/boring/sim`: the game itself. Plain TypeScript at a fixed 60 steps a second, no React or
-  Three.js, so it runs in Node tests.
-- `components/boring/render`: draws the city, vehicles and people from the simulation's state.
-- `components/boring/game`: the page: loading, title, HUD, pause menu, touch controls.
+- `content/boring`: job titles, the facts and the boards at the overlook. A test checks every quote
+  against the portfolio's own content files, so a fact changes there first.
+- `lib/boring/missions`: the jobs. A job is a list of legs, and each leg is a checkpoint.
+- `lib/boring/sim`: movement, camera, traffic and people. Plain TypeScript at a fixed 60 steps a
+  second, with no React or Three.js, so it runs in Node tests.
+- `lib/boring/contract.ts`: the types those parts share with the picture and the page.
+- `components/boring/render`: draws the city, people and vehicles from the simulation's state.
+- `components/boring/game`: the page: title, HUD, cards, pause menu, touch controls.
 - `pages/boring`: `/boring` and its text version, `/boring/dossier`.
 
-Open `/boring?debug` for frame rate, draw calls and traffic state. It also puts the simulation on
-`window.boring`. Missions are not built yet.
+Run `pnpm test:game` and `pnpm typecheck:game` after a change. Open `/boring?debug` for frame rate,
+draw calls and traffic state; it also puts the simulation on `window.boring`.

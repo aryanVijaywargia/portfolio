@@ -13,7 +13,7 @@ const BoringPage: NextPage & { hasOwnChrome?: boolean } = () => (
   <>
     <NextSeo
       title="Boring Mode | Aryan Vijaywargia"
-      description="Walk and drive around a small, friendly Bhopal. A peaceful browser game by Aryan Vijaywargia."
+      description="A small third-person game in Bhopal. Do three short jobs and find out what Aryan Vijaywargia builds."
     />
     <GameShell />
   </>

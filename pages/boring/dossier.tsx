@@ -32,11 +32,13 @@ const DossierPage: NextPage & { hasOwnChrome?: boolean } = () => (
           {role}, {period}
         </p>
         <ul>
-          {achievements.map((achievement) => (
-            <li key={achievement.id}>
-              <strong>{achievement.title}.</strong> {achievement.summary}
-            </li>
-          ))}
+          {achievements
+            .filter(({ hidden }) => !hidden)
+            .map((achievement) => (
+              <li key={achievement.id}>
+                <strong>{achievement.title}.</strong> {achievement.summary}
+              </li>
+            ))}
         </ul>
       </section>
     ))}

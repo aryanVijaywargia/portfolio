@@ -75,7 +75,8 @@ export type MissionView = {
   marker: Point2 | null;
   /** Time in the active job, or the final time once it is done. */
   seconds: number;
-  meter: { label: string; value: number; of: number } | null;
+  /** Seconds, unless it `counts` things. */
+  meter: { label: string; value: number; of: number; counts?: boolean } | null;
   /** Logbook of the long run. */
   stamps: (0 | 1)[] | null;
   line: { who: string; text: string } | null;

@@ -189,6 +189,10 @@ export class PlayerSystem {
     this.held = on;
   }
 
+  get isHeld() {
+    return this.held;
+  }
+
   /** For jobs: cuts to a pose at once, at the wheel when a vehicle is given. */
   place(pose: Pose, vehicle: Vehicle | null) {
     const { player } = this.ctx;

@@ -13,6 +13,10 @@ const CHIMES = {
   ready: [523, 659, 784],
   goodwill: [659, 880],
   recovered: [440, 330],
+  phone: [988, 784, 988, 784],
+  checkpoint: [587, 880],
+  done: [392, 494, 587, 784],
+  fact: [784, 1175],
 };
 
 /**
@@ -40,6 +44,11 @@ export class GameAudio {
     if (event.type === "ride" && event.phase === "ready") this.chime(CHIMES.ready);
     if (event.type === "goodwill") this.chime(CHIMES.goodwill);
     if (event.type === "recovered") this.chime(CHIMES.recovered);
+    if (event.type === "mission") {
+      const { phase } = event;
+      this.chime(CHIMES[phase === "started" ? "phone" : phase]);
+    }
+    if (event.type === "fact") this.chime(CHIMES.fact);
     if (event.type === "bump") this.thud(event.strength);
   }
 

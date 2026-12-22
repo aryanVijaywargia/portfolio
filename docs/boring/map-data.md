@@ -1,7 +1,7 @@
 # Offline Bhopal map-data pipeline
 
 The game never calls a geocoder, tile service, Nominatim, or Overpass at runtime. `/boring` loads
-the committed static asset at `/game/maps/bhopal-v2.json`.
+the committed static asset at `/game/maps/bhopal-lakefront-v3.json`.
 
 ## Source and licence
 
@@ -39,18 +39,20 @@ The fetch step records the complete query, endpoint, UTC fetch time, bbox, snaps
 SHA-256 checksum in `data/boring/map/source-manifest.json`. Review both the source diff and rendered
 city before accepting a refresh.
 
-## Two stages
+## Three stages
 
 1. `scripts/boring/map/pipeline.ts` projects, simplifies and validates the OSM snapshot: roads,
    closed water and green polygons, districts, landmarks and anchors. It lives in memory only.
 2. `scripts/boring/map/world.ts` turns that into a small, driveable city. It scales it to 0.2,
    thins parallel roads until blocks have room for buildings, gives every road a width, and moves
    anchors onto a road or sidewalk.
+3. `scripts/boring/map/crop.ts` keeps the lakefront the game is played on, closes the roads it cuts
+   and adds the stops the jobs use. The whole city stays in `bhopal-v2.json` for tests.
 
 ## Runtime schema
 
-`bhopal-v2.json` is typed by `lib/boring/map/world-types.ts`. It holds roads with widths, junction
-nodes, water, parks, four districts, landmarks with visit radii, named anchors, and the licence and
+`bhopal-lakefront-v3.json` is typed by `lib/boring/map/world-types.ts`. It holds roads with widths, junction
+nodes, water, parks, four districts, landmarks with their clear radii, named stops, and the licence and
 credit line. One unit is one metre, east is +X and south is +Z. Lanes, sidewalks, buildings and
 props are derived at load time by `lib/boring/world` and are not stored.
 

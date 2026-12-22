@@ -1,5 +1,9 @@
 import { Dialog, Tab } from "@headlessui/react";
 import type { QualityLevel } from "components/boring/render/quality";
+import { BOARDS } from "content/boring/boards";
+import { FACTS } from "content/boring/facts";
+import { JOB_TITLES } from "content/boring/jobs";
+import type { MissionId, MissionView } from "lib/boring/contract";
 import type { WorldData } from "lib/boring/map/world-types";
 import type { GameSettings } from "lib/boring/state/settings";
 import Link from "next/link";
@@ -8,45 +12,49 @@ import { FC, useRef } from "react";
 import styles from "./game.module.scss";
 
 type PauseMenuProps = {
-  world: WorldData;
-  visited: ReadonlySet<string>;
-  destination: string | null;
+  source: WorldData["source"];
+  jobs: Pick<MissionView, "active" | "done" | "facts">;
   settings: GameSettings;
   quality: QualityLevel;
-  onDestination: (landmark: string | null) => void;
   onSettings: (settings: GameSettings) => void;
   onResume: () => void;
+  onLeaveJob: () => void;
+  onRestart: () => void;
   onExit: () => void;
 };
 
-const TABS = ["Places", "Controls", "Settings", "Credits"];
+const TABS = ["About Aryan", "Controls", "Settings", "Credits"];
 const QUALITIES: GameSettings["quality"][] = ["auto", "high", "medium", "low"];
+/** Contact details have their own links above the list. */
+const FINDABLE = Object.values(FACTS).filter(({ kind }) => kind !== "contact");
 
 const CONTROLS = [
-  ["W A S D or arrows", "Walk, or steer and use the pedals"],
-  ["Shift", "Run"],
+  ["W A S D or arrows", "Move, or drive"],
+  ["Mouse", "Look around"],
+  ["Shift", "Sprint"],
+  ["E or Enter", "Use, or get in and out"],
+  ["Q and F", "Search, when a job asks for it"],
+  ["C", "Look behind while driving"],
   ["Space", "Handbrake"],
-  ["E or Enter", "Get in or out of a vehicle"],
+  ["R", "Back to the last checkpoint"],
+  ["T", "Skip the drive to the next job"],
   ["N", "Namaste: greet someone, or ask a driver for a ride"],
-  ["Q and C", "Turn the camera"],
-  ["+ and −", "Zoom"],
-  ["R", "Go back to the last safe spot on the road"],
-  ["P or Esc", "Pause and resume"],
+  ["P or Esc", "Pause"],
 ];
 
 export const PauseMenu: FC<PauseMenuProps> = ({
-  world,
-  visited,
-  destination,
+  source,
+  jobs,
   settings,
   quality,
-  onDestination,
   onSettings,
   onResume,
+  onLeaveJob,
+  onRestart,
   onExit,
 }) => {
   const resume = useRef<HTMLButtonElement>(null);
-  const places = world.landmarks.filter(({ radius }) => radius > 0);
+  const { active, done, facts } = jobs;
   return (
     // The shell handles Escape together with P, so closing is not left to the dialog.
     <Dialog open onClose={() => undefined} initialFocus={resume} className={styles.pause}>
@@ -57,6 +65,11 @@ export const PauseMenu: FC<PauseMenuProps> = ({
             <button ref={resume} type="button" className={styles.primary} onClick={onResume}>
               Resume
             </button>
+            {active
+              ? <button type="button" onClick={onLeaveJob}>
+                  Leave this job
+                </button>
+              : null}
             <button type="button" onClick={onExit}>
               Exit to portfolio
             </button>
@@ -70,27 +83,36 @@ export const PauseMenu: FC<PauseMenuProps> = ({
           </Tab.List>
           <Tab.Panels className={styles.tabPanel}>
             <Tab.Panel>
-              <p>
-                Pick a place and arrows on the road will lead you there. You have visited{" "}
-                {visited.size} of {places.length}.
-              </p>
-              <ul className={styles.places}>
-                {places.map(({ id, name, district }) => (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      aria-pressed={destination === id}
-                      onClick={() => onDestination(destination === id ? null : id)}
-                    >
-                      <b>{name}</b>
-                      <small>
-                        {world.districts.find((entry) => entry.id === district)?.name}
-                        {visited.has(id) ? " · visited" : ""}
-                      </small>
-                    </button>
+              <div className={styles.actions}>
+                {BOARDS.map(({ fact, label, href }) => (
+                  <a key={fact} href={href} target="_blank" rel="noreferrer">
+                    {label}
+                  </a>
+                ))}
+              </div>
+              <ul className={styles.facts}>
+                {FINDABLE.map(({ id, plain, quote, origin }) => (
+                  <li key={id} data-found={facts.includes(id)}>
+                    {facts.includes(id)
+                      ? <>
+                          <strong>{plain}</strong>
+                          <span>
+                            {quote} · {origin}
+                          </span>
+                        </>
+                      : <span>Not found yet</span>}
                   </li>
                 ))}
               </ul>
+              <p>
+                Jobs done:{" "}
+                {done.length ? done.map((id: MissionId) => JOB_TITLES[id]).join(", ") : "none yet"}.
+                Everything is also in the{" "}
+                <Link href="/boring/dossier">
+                  <a>text version</a>
+                </Link>
+                .
+              </p>
             </Tab.Panel>
             <Tab.Panel>
               <dl className={styles.controls}>
@@ -101,10 +123,6 @@ export const PauseMenu: FC<PauseMenuProps> = ({
                   </div>
                 ))}
               </dl>
-              <p>
-                To borrow a vehicle, face a driver who is passing slowly and press N. They may say
-                yes or no. If they say yes, wait for them to park and hand you the keys.
-              </p>
             </Tab.Panel>
             <Tab.Panel>
               <fieldset className={styles.choices}>
@@ -123,7 +141,7 @@ export const PauseMenu: FC<PauseMenuProps> = ({
                   </label>
                 ))}
               </fieldset>
-              <p>Low draws less far, with fewer people and vehicles and no shadows.</p>
+              <p>Choose a lower one if the game is not smooth.</p>
               <fieldset className={styles.choices}>
                 <legend>Comfort</legend>
                 <label>
@@ -144,24 +162,24 @@ export const PauseMenu: FC<PauseMenuProps> = ({
                 </label>
               </fieldset>
               <p>The camera moves less if your device is set to reduce motion.</p>
+              <div className={styles.actions}>
+                <button type="button" onClick={onRestart}>
+                  Start over and forget progress
+                </button>
+              </div>
             </Tab.Panel>
             <Tab.Panel>
               <p>
                 Map data{" "}
-                <a href={world.source.licenseUrl} target="_blank" rel="noreferrer">
-                  {world.source.attribution}
+                <a href={source.licenseUrl} target="_blank" rel="noreferrer">
+                  {source.attribution}
                 </a>
                 , used under the Open Database License. The city is compressed to about a fifth of
                 its real size, so distances are not real.
               </p>
               <p>
-                Models, sounds and signs were made for this game. Landmarks are simplified and only
-                there to help you find your way. The shops and kiosks are fictional.
-              </p>
-              <p>
-                <Link href="/boring/dossier">
-                  <a>Read about Aryan&apos;s work as text</a>
-                </Link>
+                Models, sounds and signs were made for this game. Landmarks are simplified, and the
+                shops and people are fictional.
               </p>
             </Tab.Panel>
           </Tab.Panels>

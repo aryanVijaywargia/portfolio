@@ -1,13 +1,21 @@
 import { LoadingScreen } from "components/boring/loading-screen";
 import { QUALITY, type QualityLevel } from "components/boring/render/quality";
+import { FACTS } from "content/boring/facts";
+import { JOB_TITLES } from "content/boring/jobs";
+import { CONTACT } from "content/contact";
 import { GameAudio } from "lib/boring/audio/game-audio";
+import type { CameraShot, FactId } from "lib/boring/contract";
 import { InputController } from "lib/boring/input/actions";
 import type { WorldData } from "lib/boring/map/world-types";
+import { boardLink, createMissions } from "lib/boring/missions";
 import { CameraRig } from "lib/boring/sim/camera-rig";
 import { GameSim } from "lib/boring/sim/game-sim";
+import type { SimEvent } from "lib/boring/sim/types";
 import { phaseReducer } from "lib/boring/state/phase";
+import { emptySave, loadSave, storeSave } from "lib/boring/state/save";
 import { type GameSettings, loadSettings, saveSettings } from "lib/boring/state/settings";
 import { World } from "lib/boring/world/world";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { FC, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
@@ -16,19 +24,34 @@ import { GameErrorBoundary } from "./error-boundary";
 import styles from "./game.module.scss";
 import { Hud, type HudState } from "./hud";
 import type { RenderState } from "./interpolation";
+import { FactCard, type JobCard, JobTitle } from "./job-cards";
+import { attachLookControls, type LookControls } from "./look-controls";
 import { drawCityMap, drawMinimap } from "./minimap";
 import { Navigation } from "./navigation";
 import { PauseMenu } from "./pause-menu";
 import { type FrameStats, Scene } from "./scene";
 
-const MAP_URL = "/game/maps/bhopal-v2.json";
-const HUD_SECONDS = 0.12;
-const CAPTION_MS = 6500;
+const MAP_URL = "/game/maps/bhopal-lakefront-v3.json";
+const HUD_SECONDS = 0.1;
+const JOB_CARD_MS = 3800;
+const FACT_CARD_MS = 7500;
+const HINT_MS = 12000;
+const NOTICE_MS = 5000;
 /** Automatic quality steps down after this many slow seconds in a row. */
-const SLOW_SECONDS = 5;
-const SLOW_FPS = 27;
-const WELCOME =
-  "Welcome to Bhopal. The auto with the yellow key is yours to drive, or say Namaste to ask a driver for theirs.";
+const SLOW_SECONDS = 4;
+const SLOW_FPS: Record<QualityLevel, number> = { high: 45, medium: 27, low: 0 };
+
+/** Drifts along VIP Road towards the sun and the Upper Lake while the title is up. */
+const TITLE_SHOT: CameraShot = {
+  from: [-318, 5, -141],
+  to: [-336, 3.4, -133],
+  lookAt: [-430, 7, -88],
+  seconds: 90,
+};
+const INTRO_SECONDS = 1.6;
+
+const FINDABLE = (Object.keys(FACTS) as FactId[]).filter((id) => FACTS[id].kind !== "contact");
+const isFindable = (id: FactId) => FINDABLE.includes(id);
 
 type Game = {
   world: World;
@@ -51,6 +74,16 @@ const guessQuality = (): QualityLevel => {
 /** Lets the browser paint the loading status between two heavy steps. */
 const nextPaint = () => new Promise((resolve) => setTimeout(resolve, 30));
 
+/** Swoops down to behind the player. */
+const introShot = ({ x, z, heading }: { x: number; z: number; heading: number }): CameraShot => {
+  const back = (metres: number, height: number): [number, number, number] => [
+    x - Math.sin(heading) * metres,
+    height,
+    z - Math.cos(heading) * metres,
+  ];
+  return { from: back(16, 10), to: back(6, 3), lookAt: back(-4, 1.5), seconds: INTRO_SECONDS };
+};
+
 export const GameShell: FC = () => {
   const router = useRouter();
   const [phase, go] = useReducer(phaseReducer, "boot");
@@ -61,20 +94,18 @@ export const GameShell: FC = () => {
   const [settings, setSettings] = useState<GameSettings>(loadSettings);
   const [autoQuality, setAutoQuality] = useState<QualityLevel>(guessQuality);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [caption, setCaption] = useState("");
-  const [goodwill, setGoodwill] = useState(0);
-  const [visited, setVisited] = useState<ReadonlySet<string>>(new Set());
-  const [destination, setDestination] = useState<string | null>(null);
+  const [jobCard, setJobCard] = useState<JobCard | null>(null);
+  const [factCards, setFactCards] = useState<FactId[]>([]);
+  const [notice, setNotice] = useState("");
+  const [hint, setHint] = useState(false);
+  const [cutting, setCutting] = useState(true);
+  const [stalled, setStalled] = useState(false);
   const [stats, setStats] = useState<FrameStats>({ fps: 0, calls: 0, triangles: 0 });
-  const [hud, setHud] = useState<HudState>({
-    prompt: null,
-    district: "",
-    driving: false,
-    speed: 0,
-    remaining: null,
-  });
+  const [hud, setHud] = useState<HudState | null>(null);
   const input = useMemo(() => new InputController(), []);
   const audio = useMemo(() => new GameAudio(), []);
+  const viewport = useRef<HTMLDivElement>(null);
+  const look = useRef<LookControls | null>(null);
   const minimap = useRef<HTMLCanvasElement>(null);
   const hudClock = useRef(0);
   const slowSeconds = useRef(0);
@@ -103,12 +134,16 @@ export const GameShell: FC = () => {
       sim = new GameSim(world, {
         seed: "bhopal-1710",
         density: { vehicles, pedestrians },
+        missions: createMissions,
       });
+      sim.missions!.restore(loadSave());
       sim.player.setLocked(true);
+      const rig = new CameraRig({ world, reducedMotion: false });
+      rig.cut(TITLE_SHOT);
       setGame({
         world,
         sim,
-        rig: new CameraRig({ reducedMotion: false }),
+        rig,
         navigation: new Navigation(world),
         cityMap: drawCityMap(world),
       });
@@ -143,16 +178,28 @@ export const GameShell: FC = () => {
 
   useEffect(() => {
     input.enabled = phase === "free-roam";
-    if (phase === "free-roam" || phase === "title") game?.sim.player.setLocked(phase === "title");
-    if (phase !== "free-roam") input.reset();
+    if (phase === "free-roam") game?.sim.player.setLocked(false);
+    else input.reset();
+    if (phase === "pause") look.current?.unlock();
     return input.attach((action) => {
       if (action === "pause") go(phase === "pause" ? "free-roam" : "pause");
-      if (action === "camera-left") game?.rig.rotate(-1);
-      if (action === "camera-right") game?.rig.rotate(1);
-      if (action === "zoom-in") game?.rig.zoom(1);
-      if (action === "zoom-out") game?.rig.zoom(-1);
     });
   }, [game, input, phase]);
+
+  useEffect(() => {
+    if (!game || !viewport.current) return undefined;
+    const controls = attachLookControls({
+      element: viewport.current,
+      rig: game.rig,
+      input,
+      onRelease: () => go("pause"),
+    });
+    look.current = controls;
+    return () => {
+      controls.detach();
+      look.current = null;
+    };
+  }, [game, input]);
 
   useEffect(() => {
     const onHide = () => {
@@ -178,32 +225,71 @@ export const GameShell: FC = () => {
     Object.assign(game.sim.ctx.density, { vehicles, pedestrians });
   }, [game, quality]);
 
-  useEffect(
-    () =>
-      game?.sim.subscribe((event) => {
-        audio.onEvent(event);
-        if (event.type === "caption") setCaption(event.text);
-        if (event.type === "goodwill") setGoodwill((total) => total + event.amount);
-        if (event.type === "recovered") setCaption("Back on the road, safe and sound.");
-        if (event.type === "exit-blocked") {
-          setCaption("There is no safe place to get out here. Drive on a little.");
-        }
-      }),
-    [audio, game]
-  );
+  useEffect(() => {
+    if (!game) return undefined;
+    const { view } = game.sim.missions!;
+    const save = () => storeSave(game.sim.missions!.snapshot());
+    const onFact = (event: Extract<SimEvent, { type: "fact" }>) => {
+      const link = boardLink(event, view);
+      if (!link) {
+        save();
+        if (isFindable(event.id)) setFactCards((cards) => [...cards, event.id]);
+        return;
+      }
+      if (link.startsWith("mailto:")) {
+        window.location.href = link;
+        return;
+      }
+      const tab = window.open(link, "_blank");
+      if (tab) tab.opener = null;
+      else setNotice("Your browser blocked the new tab. The same links are in the pause menu.");
+    };
+    return game.sim.subscribe((event) => {
+      audio.onEvent(event);
+      if (event.type === "fact") onFact(event);
+      if (event.type === "mission" && event.phase !== "checkpoint") {
+        setJobCard({ id: event.id, seconds: event.phase === "done" ? view.seconds : null });
+        if (event.phase === "done") save();
+      }
+      if (event.type === "caption") setNotice(event.text);
+      if (event.type === "exit-blocked") {
+        setNotice("There is no safe place to get out here. Drive on a little.");
+      }
+    });
+  }, [audio, game]);
+
+  const [factCard] = factCards;
+  useEffect(() => {
+    if (!factCard || jobCard || phase !== "free-roam") return undefined;
+    const timer = setTimeout(() => setFactCards((cards) => cards.slice(1)), FACT_CARD_MS);
+    return () => clearTimeout(timer);
+  }, [factCard, jobCard, phase]);
 
   useEffect(() => {
-    if (!caption) return undefined;
-    const timer = setTimeout(() => setCaption(""), CAPTION_MS);
+    if (!jobCard) return undefined;
+    const timer = setTimeout(() => setJobCard(null), JOB_CARD_MS);
     return () => clearTimeout(timer);
-  }, [caption]);
+  }, [jobCard]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(""), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!hint) return undefined;
+    const timer = setTimeout(() => setHint(false), HINT_MS);
+    return () => clearTimeout(timer);
+  }, [hint]);
 
   const onFrame = useCallback((view: RenderState) => {
     if (!game) return;
     const { navigation, rig, sim, world } = game;
     const { player } = view;
+    const job = sim.missions!.view;
     const driving = player.vehicle !== null;
-    audio.drive(player.vehicle?.kind ?? null, player.speed);
+    audio.drive(player.vehicle?.stalled ? null : player.vehicle?.kind ?? null, player.speed);
     if (minimap.current) {
       drawMinimap(minimap.current, game.cityMap, world, {
         x: player.x,
@@ -212,44 +298,38 @@ export const GameShell: FC = () => {
         yaw: rig.yaw,
         driving,
         route: navigation.route.current,
-        target: navigation.destination ? world.landmark(navigation.destination).p : null,
+        target: job.marker,
       });
     }
     const elapsed = sim.ctx.time - hudClock.current;
     if (elapsed < HUD_SECONDS) return;
     hudClock.current = sim.ctx.time;
-    const found = navigation.update(elapsed, player.x, player.z);
-    if (found) {
-      setVisited(new Set(navigation.visited));
-      setCaption(`You found ${found.name}.`);
-    }
-    setDestination(navigation.destination);
-    const districtId = world.districtAt(player.x, player.z);
-    const next: HudState = {
-      prompt: sim.prompt(),
-      district: world.data.districts.find(({ id }) => id === districtId)?.name ?? "",
+    navigation.update(elapsed, player.x, player.z, job.marker);
+    setCutting(rig.cutting);
+    setStalled(Boolean(player.vehicle?.stalled));
+    const { remaining } = navigation;
+    setHud({
+      objective: job.objective,
+      meter: job.meter && { ...job.meter },
+      stamps: job.stamps && [...job.stamps],
+      line: job.line && { ...job.line },
+      prompt: job.prompt && { ...job.prompt },
+      other: sim.prompt(),
       driving,
       speed: Math.round(Math.abs(player.speed) * 3.6),
-      remaining: navigation.remaining === null ? null : Math.round(navigation.remaining / 10) * 10,
-    };
-    setHud((previous) =>
-      previous.prompt?.text === next.prompt?.text &&
-      previous.district === next.district &&
-      previous.driving === next.driving &&
-      previous.speed === next.speed &&
-      previous.remaining === next.remaining
-        ? previous
-        : next
-    );
+      remaining: remaining === null ? null : Math.round(remaining / 10) * 10,
+    });
   }, [audio, game]);
 
   const onStats = useCallback((next: FrameStats) => {
     setStats(next);
-    slowSeconds.current = next.fps < SLOW_FPS ? slowSeconds.current + 1 : 0;
-    if (slowSeconds.current < SLOW_SECONDS || settings.quality !== "auto") return;
+    // The title renders before everything has settled, so it says nothing about play.
+    if (phase !== "free-roam" || settings.quality !== "auto") return;
+    slowSeconds.current = next.fps < SLOW_FPS[quality] ? slowSeconds.current + 1 : 0;
+    if (slowSeconds.current < SLOW_SECONDS) return;
     slowSeconds.current = 0;
     setAutoQuality((level) => (level === "high" ? "medium" : "low"));
-  }, [settings.quality]);
+  }, [phase, quality, settings.quality]);
 
   const fail = useCallback((message: string) => {
     setError(message);
@@ -265,6 +345,15 @@ export const GameShell: FC = () => {
     else void router.push("/");
   };
 
+  const reload = () => {
+    setGame(null);
+    setHud(null);
+    setFactCards([]);
+    setJobCard(null);
+    go("boot");
+    setAttempt((count) => count + 1);
+  };
+
   if (phase === "webgl-unavailable") {
     return (
       <LoadingScreen
@@ -276,15 +365,7 @@ export const GameShell: FC = () => {
   if (phase === "loading-error") {
     return (
       <LoadingScreen status={`The game stopped: ${error}.`} progress={0}>
-        <button
-          type="button"
-          className={styles.primary}
-          onClick={() => {
-            setGame(null);
-            go("boot");
-            setAttempt((count) => count + 1);
-          }}
-        >
+        <button type="button" className={styles.primary} onClick={reload}>
           Try again
         </button>
       </LoadingScreen>
@@ -295,36 +376,50 @@ export const GameShell: FC = () => {
   }
 
   const { data } = game.world;
-  const start = () => {
+  const job = game.sim.missions!.view;
+  const play = () => {
+    game.rig.cut(reducedMotion ? null : introShot(game.sim.ctx.player));
+    look.current?.lock();
+    setHint(true);
     go("free-roam");
-    setCaption(WELCOME);
   };
   return (
     <div className={styles.game} data-large={settings.largeText}>
-      <GameErrorBoundary onError={(reason) => fail(reason.message)}>
-        <Scene
-          sim={game.sim}
-          rig={game.rig}
-          input={input}
-          quality={quality}
-          paused={phase === "pause"}
-          reducedMotion={reducedMotion}
-          route={game.navigation.route}
-          onFrame={onFrame}
-          onStats={onStats}
-          onContextLost={() => fail("the graphics driver restarted")}
-        />
-      </GameErrorBoundary>
+      <div ref={viewport} className={styles.view}>
+        <GameErrorBoundary onError={(reason) => fail(reason.message)}>
+          <Scene
+            sim={game.sim}
+            rig={game.rig}
+            input={input}
+            quality={quality}
+            paused={phase === "pause"}
+            reducedMotion={reducedMotion}
+            route={game.navigation.route}
+            onFrame={onFrame}
+            onStats={onStats}
+            onContextLost={() => fail("the graphics driver restarted")}
+          />
+        </GameErrorBoundary>
+      </div>
       {phase === "title"
         ? <section className={styles.titleScreen}>
-            <h1 className={styles.title}>Boring Mode</h1>
-            <p>Walk and drive around a small, friendly Bhopal.</p>
+            <h1 className={styles.title}>{CONTACT.footer.name}</h1>
+            <p>
+              {CONTACT.footer.title}. Three short jobs around Bhopal&apos;s lakes show what Aryan
+              builds.
+            </p>
             <div className={styles.actions}>
-              {/* Start is the only thing to do here, so keyboard users land on it. */}
+              {/* Play is the main thing to do here, so keyboard users land on it. */}
               {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
-              <button type="button" className={styles.primary} onClick={start} autoFocus>
-                Start
+              <button type="button" className={styles.primary} onClick={play} autoFocus>
+                {job.done.length ? "Continue" : "Play, about 5 minutes"}
               </button>
+              <Link href="/resume">
+                <a>Résumé</a>
+              </Link>
+              <Link href="/boring/dossier">
+                <a>Text version</a>
+              </Link>
               <button
                 type="button"
                 aria-pressed={!settings.muted}
@@ -333,40 +428,58 @@ export const GameShell: FC = () => {
                 {settings.muted ? "Sound off" : "Sound on"}
               </button>
               <button type="button" onClick={exit}>
-                Exit to portfolio
+                Exit
               </button>
             </div>
           </section>
-        : <Hud
-            state={hud}
-            caption={caption}
-            destination={destination ? game.world.landmark(destination).name : null}
-            goodwill={goodwill}
-            visited={visited.size}
-            places={data.landmarks.filter(({ radius }) => radius > 0).length}
-            muted={settings.muted}
-            input={input}
-            minimap={minimap}
-            onMute={() => setSettings({ ...settings, muted: !settings.muted })}
-            onPause={() => go("pause")}
-          />}
+        : <div className={styles.bars} data-open={!cutting}>
+            {hud && !cutting
+              ? <Hud
+                  state={notice && !hud.line ? { ...hud, line: { who: "", text: notice } } : hud}
+                  learnt={job.facts.filter(isFindable).length}
+                  total={FINDABLE.length}
+                  hint={hint}
+                  muted={settings.muted}
+                  input={input}
+                  minimap={minimap}
+                  onMute={() => setSettings({ ...settings, muted: !settings.muted })}
+                  onPause={() => go("pause")}
+                />
+              : null}
+            {stalled ? <div className={styles.dip} /> : null}
+            {jobCard
+              ? <JobTitle
+                  card={jobCard}
+                  roundDone={job.done.length === Object.keys(JOB_TITLES).length}
+                />
+              : null}
+            {factCard && !cutting && !jobCard ? <FactCard key={factCard} id={factCard} /> : null}
+          </div>}
       {phase === "pause"
         ? <PauseMenu
-            world={data}
-            visited={visited}
-            destination={destination}
+            source={data.source}
+            jobs={job}
             settings={settings}
             quality={quality}
-            onDestination={(landmark) => {
-              game.navigation.setDestination(landmark);
-              setDestination(landmark);
-            }}
             onSettings={setSettings}
-            onResume={() => go("free-roam")}
+            onResume={() => {
+              look.current?.lock();
+              go("free-roam");
+            }}
+            onLeaveJob={() => {
+              game.sim.missions!.quit();
+              go("free-roam");
+            }}
+            onRestart={() => {
+              storeSave(emptySave());
+              reload();
+            }}
             onExit={exit}
           />
         : null}
-      {debug ? <DebugPanel sim={game.sim} stats={stats} phase={phase} quality={quality} /> : null}
+      {debug
+        ? <DebugPanel sim={game.sim} rig={game.rig} stats={stats} phase={phase} quality={quality} />
+        : null}
       <a
         className={styles.attribution}
         href={data.source.licenseUrl}

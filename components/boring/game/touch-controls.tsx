@@ -6,7 +6,7 @@ import styles from "./game.module.scss";
 
 const RADIUS = 52;
 
-const ACTIONS: Record<"E" | "Q" | "F" | "T", GameAction> = {
+export const PROMPT_ACTIONS: Record<"E" | "Q" | "F" | "T", GameAction> = {
   E: "interact",
   Q: "scan",
   F: "meaning",
@@ -77,7 +77,7 @@ export const TouchControls: FC<TouchControlsProps> = ({ input, driving, prompt, 
           Pause
         </button>
         {prompt
-          ? <button type="button" onClick={() => input.trigger(ACTIONS[prompt.key])}>
+          ? <button type="button" onClick={() => input.trigger(PROMPT_ACTIONS[prompt.key])}>
               {prompt.text}
             </button>
           : null}

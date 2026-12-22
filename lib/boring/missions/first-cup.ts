@@ -21,7 +21,7 @@ export const firstCup = (s: Stage): Job => {
   let cups = 0;
 
   const showCups = () => {
-    s.view.meter = { label: "Cups", value: cups, of: CUPS };
+    s.view.meter = { label: "Cups", value: cups, of: CUPS, counts: true };
   };
   const runner = (id: SiteId) => {
     const pose = beside(site(id), 0);

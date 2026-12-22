@@ -1,4 +1,4 @@
-/** Screens of the game shell. Missions add their own phases on top of this in #68. */
+/** Screens of the game shell. */
 export type GamePhase =
   | "boot"
   | "title"
@@ -11,7 +11,7 @@ const NEXT: Record<GamePhase, readonly GamePhase[]> = {
   boot: ["title", "loading-error", "webgl-unavailable"],
   title: ["free-roam", "loading-error"],
   "free-roam": ["pause", "loading-error"],
-  pause: ["free-roam", "title", "loading-error"],
+  pause: ["free-roam", "boot", "loading-error"],
   "loading-error": ["boot"],
   "webgl-unavailable": [],
 };
