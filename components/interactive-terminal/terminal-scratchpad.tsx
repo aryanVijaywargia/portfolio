@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import type { ScratchpadNote } from "lib/scratchpad";
 import { FC, FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 
@@ -159,7 +159,7 @@ export const TerminalScratchpad: FC<TerminalScratchpadProps> = ({
               : notes.length > 0
               ? <AnimatePresence initial={false}>
                   {notes.map((note, index) => (
-                    <motion.article
+                    <m.article
                       key={note.id}
                       initial={index === 0 ? { opacity: 0, y: -6 } : false}
                       animate={{ opacity: 1, y: 0 }}
@@ -178,7 +178,7 @@ export const TerminalScratchpad: FC<TerminalScratchpadProps> = ({
                       <div className="mt-2 text-[10px] text-[#9a9a9f] sm:text-[11px]">
                         <time dateTime={note.created_at}>{formatTimestamp(note.created_at)}</time>
                       </div>
-                    </motion.article>
+                    </m.article>
                   ))}
                 </AnimatePresence>
               : !error
@@ -249,7 +249,7 @@ export const TerminalScratchpad: FC<TerminalScratchpadProps> = ({
 
           <AnimatePresence>
             {(error || confirmation) && (
-              <motion.p
+              <m.p
                 initial={{ opacity: 0, y: 3 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -3 }}
@@ -261,7 +261,7 @@ export const TerminalScratchpad: FC<TerminalScratchpadProps> = ({
                 role={error ? "alert" : "status"}
               >
                 {error || `✓ ${confirmation}`}
-              </motion.p>
+              </m.p>
             )}
           </AnimatePresence>
         </form>

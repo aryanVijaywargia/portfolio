@@ -15,7 +15,13 @@ module.exports = withBundleAnalyzer({
     // TODO: fix these properly and remove this flag
     ignoreBuildErrors: true,
   },
+  experimental: {
+    // Compile for browsers with ES modules only, instead of down to IE11.
+    legacyBrowsers: false,
+    browsersListForSwc: true,
+  },
   images: {
+    formats: ["image/avif", "image/webp"],
     dangerouslyAllowSVG: true,
     domains: [
       "assets.vercel.com",

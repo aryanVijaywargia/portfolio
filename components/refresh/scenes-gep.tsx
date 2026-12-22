@@ -58,9 +58,9 @@ export const FirstWord: FC = () => {
       <div ref={ref} className={styles.lanes}>
         {lanes.map(({ name, first, text }) => (
           <div key={name}>
-            <h5>
+            <h4>
               {name} <span>{(Math.min(elapsed, first) / 1000).toFixed(1)} s</span>
-            </h5>
+            </h4>
             <p>
               {text}
               {finished ? null : <i />}

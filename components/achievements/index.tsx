@@ -1,7 +1,7 @@
 import { ACHIEVEMENTS, ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_ORDER, AchievementCategory, AchievementDefinition, AchievementId } from "./achievementsList";
 import clsx from "clsx";
 import { ArrowPathIcon, CameraIcon, ClockIcon, FireIcon, KeyIcon, CommandLineIcon, EyeIcon, ShieldCheckIcon, CheckCircleIcon, AcademicCapIcon, SparklesIcon, TrophyIcon } from "@heroicons/react/24/outline";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import Link from "next/link";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 
@@ -539,7 +539,7 @@ const AchievementToasts: React.FC<{ latestAchievementId: AchievementId | null }>
     >
       <AnimatePresence>
         {achievement && latestAchievementId && accent && Icon && (
-          <motion.div
+          <m.div
             key={latestAchievementId}
             initial={{ opacity: 0, y: 40, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -594,7 +594,7 @@ const AchievementToasts: React.FC<{ latestAchievementId: AchievementId | null }>
                 )}
               </a>
             </Link>
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>
@@ -629,7 +629,7 @@ const ProgressRing: React.FC<{ unlocked: number; total: number }> = ({ unlocked,
           strokeWidth={RING_STROKE}
           className="stroke-gray-200 d:stroke-gray-700/40"
         />
-        <motion.circle
+        <m.circle
           cx={RING_SIZE / 2}
           cy={RING_SIZE / 2}
           r={RING_RADIUS}
@@ -698,7 +698,7 @@ const TrophyItem: React.FC<{ achievementId: AchievementId; index: number }> = ({
   const Icon = ACHIEVEMENT_ICONS[achievementId];
 
   return (
-    <motion.div
+    <m.div
       className="flex flex-col items-center gap-1.5"
       initial={{ opacity: 0, y: -20 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -722,7 +722,7 @@ const TrophyItem: React.FC<{ achievementId: AchievementId; index: number }> = ({
       <span className="max-w-[80px] truncate text-center text-[11px] font-medium text-gray-600 d:text-gray-400">
         {achievement.title}
       </span>
-    </motion.div>
+    </m.div>
   );
 };
 
@@ -737,7 +737,7 @@ const ShelfBar: React.FC = () => (
 const DustParticles: React.FC = () => (
   <div className="pointer-events-none absolute inset-0">
     {[0, 1, 2, 3, 4].map((i) => (
-      <motion.div
+      <m.div
         key={i}
         className="absolute h-[2px] w-[2px] rounded-full bg-gray-400/40 d:bg-gray-500/30"
         style={{
@@ -966,7 +966,7 @@ const DataFlowEdge: React.FC<{
       strokeOpacity={active ? (complete ? 0.8 : 0.45) : 0.12}
     />
     {active && (
-      <motion.line
+      <m.line
         x1={x1}
         y1={y1}
         x2={x2}
@@ -1002,7 +1002,7 @@ const ConstellationNode: React.FC<{
   <g>
     {/* Outer glow ring */}
     {active && (
-      <motion.circle
+      <m.circle
         cx={x}
         cy={y}
         r={r + 8}
@@ -1016,7 +1016,7 @@ const ConstellationNode: React.FC<{
     )}
     {/* Soft radial glow */}
     {active && (
-      <motion.circle
+      <m.circle
         cx={x}
         cy={y}
         r={r + 5}
@@ -1038,7 +1038,7 @@ const ConstellationNode: React.FC<{
     />
     {/* Pulse overlay for complete branches */}
     {pulse && active && (
-      <motion.circle
+      <m.circle
         cx={x}
         cy={y}
         r={r}
@@ -1107,7 +1107,7 @@ const StarField: React.FC = () => {
   return (
     <g>
       {stars.map((s, i) => (
-        <motion.circle
+        <m.circle
           key={i}
           cx={s.x}
           cy={s.y}
