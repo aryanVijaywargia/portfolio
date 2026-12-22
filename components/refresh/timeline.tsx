@@ -1,7 +1,8 @@
 import clsx from "clsx";
-import { FC, useEffect, useRef, useState } from "react";
+import { FC, useEffect, useMemo, useRef, useState } from "react";
 import { TIMELINEOBJECT } from "content/timeline";
 import kit from "./kit.module.css";
+import { ICON_PATHS } from "./timeline-icons";
 import styles from "./timeline.module.css";
 
 type Lane = 0 | 1 | 2;
@@ -37,6 +38,55 @@ const COMMITS = Object.values(TIMELINEOBJECT)
   .sort((a, b) => a.date.localeCompare(b.date))
   .map((event) => ({ ...event, lane: BRANCHES[event.heading] ?? (1 as Lane), x: at(event.date) }));
 
+/** For each commit, the one before it on the same lane, or -1. */
+const PREVIOUS = COMMITS.map(({ lane }, i) =>
+  COMMITS.slice(0, i)
+    .map((commit) => commit.lane)
+    .lastIndexOf(lane)
+);
+
+/** The longest run of commits that has to sit side by side. */
+const LONGEST_RUN = PREVIOUS.reduce<number[]>((runs, same, i) => {
+  runs.push(Math.max(i ? runs[i - 1] : 0, same >= 0 ? runs[same] + 1 : 0));
+  return runs;
+}, []).pop()!;
+
+/**
+ * Where each commit is drawn: near its date, but with icons on one lane at
+ * least `gap` apart and every commit still in order. Pushing them all right and
+ * pushing them all left both satisfy that, and so does the average of the two.
+ */
+const spread = (left: number, right: number, wanted: number) => {
+  const gap = Math.min(wanted, (right - left) / LONGEST_RUN);
+
+  const pushRight = (from: number[]) => {
+    const xs: number[] = [];
+    from.forEach((x, i) => {
+      const same = PREVIOUS[i];
+      xs[i] = Math.max(x, i ? xs[i - 1] : left, same >= 0 ? xs[same] + gap : left);
+    });
+    return xs;
+  };
+  const pushLeft = (from: number[]) => {
+    const xs = [...from];
+    for (let i = xs.length - 1; i >= 0; i -= 1) {
+      if (i < xs.length - 1) xs[i] = Math.min(xs[i], xs[i + 1]);
+      const same = PREVIOUS[i];
+      if (same >= 0) xs[same] = Math.min(xs[same], xs[i] - gap);
+    }
+    return xs;
+  };
+
+  const dated = COMMITS.map(({ x }) => left + x * (right - left));
+  const ahead = pushRight(dated);
+  const behind = pushLeft(dated);
+  const earliest = pushRight(dated.map(() => left));
+  const latest = pushLeft(dated.map(() => right));
+  return COMMITS.map(
+    (_, i) => (Math.min(ahead[i], latest[i]) + Math.max(behind[i], earliest[i])) / 2
+  );
+};
+
 const monthOf = (date: string) =>
   new Date(date).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -54,7 +104,7 @@ export const Timeline: FC = () => {
   const graphRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [selected, setSelected] = useState(COMMITS.length - 1);
-  const { heading, description, date, lane, x } = COMMITS[selected];
+  const { heading, description, date, lane } = COMMITS[selected];
 
   useEffect(() => {
     const graph = graphRef.current;
@@ -66,7 +116,7 @@ export const Timeline: FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  const toX = (part: number) => 14 + part * (size.width - 28);
+  const xs = useMemo(() => spread(18, size.width - 18, 40), [size.width]);
   const toY = (index: number) => size.height * (0.24 + index * 0.31);
 
   const nearest = (event: React.PointerEvent) => {
@@ -74,7 +124,7 @@ export const Timeline: FC = () => {
     const box = event.currentTarget.getBoundingClientRect();
     const distance = (index: number) =>
       Math.hypot(
-        toX(COMMITS[index].x) - (event.clientX - box.left),
+        xs[index] - (event.clientX - box.left),
         toY(COMMITS[index].lane) - (event.clientY - box.top)
       );
     const closest = COMMITS.reduce(
@@ -84,9 +134,8 @@ export const Timeline: FC = () => {
     setSelected(closest);
   };
 
-  const first = (index: Lane) => toX(COMMITS.find((commit) => commit.lane === index)!.x);
-  const last = (index: Lane) =>
-    toX([...COMMITS].reverse().find((commit) => commit.lane === index)!.x);
+  const first = (index: Lane) => xs[COMMITS.findIndex((commit) => commit.lane === index)];
+  const last = (index: Lane) => xs[COMMITS.map((commit) => commit.lane).lastIndexOf(index)];
 
   return (
     <div>
@@ -95,7 +144,13 @@ export const Timeline: FC = () => {
           <path d={`M0 ${toY(1)} H${size.width}`} />
           <path d={branch(first(0), size.width, toY(0), toY(1), false)} />
           <path d={branch(first(2), last(2), toY(2), toY(1), true)} />
-          <line x1={toX(x)} x2={toX(x)} y1={0} y2={size.height} className={styles.head} />
+          <line
+            x1={xs[selected]}
+            x2={xs[selected]}
+            y1={0}
+            y2={size.height}
+            className={styles.head}
+          />
           <text x={0} y={toY(0) - 26}>
             {LANES[0]}
           </text>
@@ -111,19 +166,23 @@ export const Timeline: FC = () => {
             key={commit.date}
             type="button"
             className={styles.commit}
-            style={{ left: toX(commit.x), top: toY(commit.lane) }}
+            style={{ left: xs[index], top: toY(commit.lane) }}
             data-past={index < selected || undefined}
             data-on={index === selected || undefined}
             aria-label={`${monthOf(commit.date)}: ${commit.heading}`}
             onClick={() => setSelected(index)}
             onFocus={() => setSelected(index)}
-          />
+          >
+            <svg viewBox="0 0 9 9" aria-hidden="true">
+              <path d={ICON_PATHS[commit.date]} />
+            </svg>
+          </button>
         ))}
       </div>
       <div className={styles.detail}>
         <div aria-live="polite">
           <time dateTime={date}>
-            {monthOf(date)}, {LANES[lane].toLowerCase()}
+            {monthOf(date)}, {LANES[lane].replace(/^[TDR]/, (letter) => letter.toLowerCase())}
           </time>
           <h3>{heading}</h3>
           <p>{description}</p>
