@@ -3,18 +3,18 @@ import { V2Projects } from "components/v2/sections/projects";
 import { BrainDemo, EngineDemo, ForexDemo, QuakeDemo } from "./project-demos";
 import styles from "./projects.module.css";
 
-const cover = (Demo: FC) => (
+const framed = (Demo: FC) => (
   <div className={styles.demo}>
     <Demo />
   </div>
 );
 
-const COVERS: Record<string, ReactNode> = {
-  "Herdr Brain": cover(BrainDemo),
-  Continua: cover(EngineDemo),
-  "Earthquake Precursor Detection - ISRO-NESAC": cover(QuakeDemo),
-  "Forex Trading Recommendation System": cover(ForexDemo),
+const DEMOS: Record<string, ReactNode> = {
+  "Herdr Brain": framed(BrainDemo),
+  Continua: framed(EngineDemo),
+  "Earthquake Precursor Detection - ISRO-NESAC": framed(QuakeDemo),
+  "Forex Trading Recommendation System": framed(ForexDemo),
 };
 
-/** The live cards, untouched, with a small running version of each project as the cover. */
-export const Projects: FC = () => <V2Projects covers={COVERS} />;
+/** The live cards, untouched, whose covers turn into a small running version of the project when pointed at. */
+export const Projects: FC = () => <V2Projects demos={DEMOS} />;

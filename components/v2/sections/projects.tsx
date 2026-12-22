@@ -1,5 +1,6 @@
 import clsx from "clsx";
-import { FC, ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { FC, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PROJECTS } from "content/projects";
 import { V2_PROJECT_FALLBACK_HUE, V2_PROJECT_HUES, V2_SECTION_HEADINGS } from "content/v2";
 import { Image } from "components/image";
@@ -47,9 +48,55 @@ const primaryLinkFor = (project: Project) => {
   return null;
 };
 
-type ProjectCardProps = { project: Project; onOpen: () => void; cover?: ReactNode };
+/** Long enough that a pointer crossing the rail does not set every card off. */
+const PLAY_DELAY_MS = 250;
 
-const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, cover }) => {
+/**
+ * Plays a card's demo while the card is pointed at, and shows its cover again
+ * after. A finger cannot hover, so there a tap plays it and a tap elsewhere stops it.
+ */
+const useCoverDemo = () => {
+  const cardRef = useRef<HTMLElement>(null);
+  const timer = useRef(0);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    const stopOutside = (event: Event) => {
+      if (!cardRef.current?.contains(event.target as Node)) setPlaying(false);
+    };
+    document.addEventListener("pointerdown", stopOutside);
+    document.addEventListener("focusin", stopOutside);
+    return () => {
+      document.removeEventListener("pointerdown", stopOutside);
+      document.removeEventListener("focusin", stopOutside);
+    };
+  }, [playing]);
+
+  const hover = (event: React.PointerEvent, over: boolean) => {
+    if (event.pointerType !== "mouse") return;
+    window.clearTimeout(timer.current);
+    if (over) timer.current = window.setTimeout(() => setPlaying(true), PLAY_DELAY_MS);
+    else setPlaying(false);
+  };
+
+  return {
+    playing,
+    play: () => setPlaying(true),
+    cardProps: {
+      ref: cardRef,
+      onPointerEnter: (event: React.PointerEvent) => hover(event, true),
+      onPointerLeave: (event: React.PointerEvent) => hover(event, false),
+    },
+  };
+};
+
+type ProjectCardProps = { project: Project; onOpen: () => void; demo?: ReactNode };
+
+const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, demo }) => {
+  const { playing, play, cardProps } = useCoverDemo();
   const hue = V2_PROJECT_HUES[project.name] ?? V2_PROJECT_FALLBACK_HUE;
   const primary = primaryLinkFor(project);
   const repository = (project as any).repository as string | undefined;
@@ -59,6 +106,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, cover }) => {
 
   return (
     <article
+      {...cardProps}
       style={hueVars(hue)}
       className={clsx(
         "group/card relative flex w-full flex-col overflow-hidden rounded-[var(--v2-radius-md)]",
@@ -79,13 +127,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, cover }) => {
           project's own colour, so they are shown as drawn — the previous card
           pushed them through grayscale and luminosity blending, which threw all
           of that away. */}
-      {cover
-        ? <div className="p-4 pb-0">
-            <div className="relative overflow-hidden rounded-[var(--v2-radius-md)] border border-[rgb(var(--hue)/0.28)]">
-              {cover}
-            </div>
-          </div>
-        : featuredImage
+      {featuredImage
         ? <div className="p-4 pb-0">
             {/* `isolate` keeps the blend inside the cover: without it the
                 overlay would mix with the page behind the card. */}
@@ -110,6 +152,31 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, cover }) => {
                 aria-hidden="true"
                 className="absolute inset-0 bg-[linear-gradient(160deg,transparent_35%,rgba(0,0,0,0.35))]"
               />
+              {demo && !playing
+                ? <button
+                    type="button"
+                    aria-label={`Play a demo of ${project.name}`}
+                    onClick={play}
+                    className="absolute inset-0 flex items-end justify-end p-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[rgb(var(--hue-text))]"
+                  >
+                    <span className="hidden bg-black/75 px-2.5 py-1 text-[13px] text-white [@media(hover:none)]:block">
+                      Tap to play
+                    </span>
+                  </button>
+                : null}
+              <AnimatePresence>
+                {demo && playing
+                  ? <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="absolute inset-0"
+                    >
+                      {demo}
+                    </motion.div>
+                  : null}
+              </AnimatePresence>
             </div>
           </div>
         : null}
@@ -181,11 +248,11 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, onOpen, cover }) => {
 };
 
 type V2ProjectsProps = {
-  /** Replaces a card's cover art, by project name. */
-  covers?: Record<string, ReactNode>;
+  /** Plays over a card's cover while it is pointed at, by project name. */
+  demos?: Record<string, ReactNode>;
 };
 
-export const V2Projects: FC<V2ProjectsProps> = ({ covers }) => {
+export const V2Projects: FC<V2ProjectsProps> = ({ demos }) => {
   const { trackAchievementEvent } = useAchievementActions();
   const [filter, setFilter] = useState<string>(ALL);
   const railRef = useRef<HTMLDivElement>(null);
@@ -257,7 +324,7 @@ export const V2Projects: FC<V2ProjectsProps> = ({ covers }) => {
               style={{ "--card-tilt": `${TILTS[index % TILTS.length]}deg` } as never}
               className="v2-project-card flex w-[82vw] max-w-[330px] shrink-0 snap-start v2sm:w-[330px] v2sm:max-w-none"
             >
-              <ProjectCard project={project} onOpen={handleOpen} cover={covers?.[project.name]} />
+              <ProjectCard project={project} onOpen={handleOpen} demo={demos?.[project.name]} />
             </div>
           ))}
         </V2ScrollRail>

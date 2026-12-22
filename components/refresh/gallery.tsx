@@ -112,7 +112,7 @@ const PIECES: PieceProps[] = [
   {
     id: "projects",
     name: "Project cards",
-    why: "Your current cards, with the cover swapped for something that runs. Approve, kill, shake, be bullish.",
+    why: "Your current cards. Hover over one, or tap its cover on a phone, and the picture turns into something that runs.",
     fresh: (
       <div className={styles.current}>
         <Projects />

@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { FC, useId, useState } from "react";
+import { FC, useId, useLayoutEffect, useRef, useState } from "react";
 import { EXPERIENCE_JOURNEY, ExperienceCompany } from "content/experience";
 import { COMPANIES_BY_RECENCY } from "lib/experience-timeline";
 import { CursorGroup } from "./cursor-group";
@@ -13,11 +13,12 @@ const TOTAL = monthsSince(START);
 
 const inWords = (duration: string) => duration.replace("mo", "months").replace("yrs", "years");
 
-type StoryProps = { company: ExperienceCompany; open: boolean; onToggle: () => void };
-
-/** One job: a picture of what the work did, a sentence, and the full account on request. */
-const Story: FC<StoryProps> = ({ company, open, onToggle }) => {
-  const detailId = useId();
+/** One job: a picture of what the work did, which can be swapped for the full account. */
+const Story: FC<{ company: ExperienceCompany }> = ({ company }) => {
+  const frameId = useId();
+  const switchRef = useRef<HTMLButtonElement>(null);
+  const switchTop = useRef<number | null>(null);
+  const [reading, setReading] = useState(false);
   const scenes = SCENES[company.id];
   const [name, setName] = useState(scenes[0].name);
   const { Picture, line, achievement, pointer } = scenes.find((scene) => scene.name === name)!;
@@ -25,6 +26,19 @@ const Story: FC<StoryProps> = ({ company, open, onToggle }) => {
     ({ id }) => id === achievement
   )!;
   const account = pointer === undefined ? [summary, ...(pointers ?? [])] : [pointers![pointer]];
+
+  const swap = () => {
+    // Long text pushes the button down, so going back keeps it under the pointer.
+    switchTop.current = reading ? switchRef.current!.getBoundingClientRect().top : null;
+    setReading(!reading);
+  };
+
+  useLayoutEffect(() => {
+    if (switchTop.current === null) return;
+    const moved = switchRef.current!.getBoundingClientRect().top - switchTop.current;
+    switchTop.current = null;
+    window.scrollBy({ top: moved, behavior: "instant" as ScrollBehavior });
+  }, [reading]);
 
   return (
     <div className={styles.detail}>
@@ -43,7 +57,10 @@ const Story: FC<StoryProps> = ({ company, open, onToggle }) => {
                   data-at={at === scene.name || undefined}
                   aria-pressed={name === scene.name}
                   className={kit.item}
-                  onClick={() => setName(scene.name)}
+                  onClick={() => {
+                    setName(scene.name);
+                    setReading(false);
+                  }}
                 >
                   {scene.name}
                 </button>
@@ -51,38 +68,45 @@ const Story: FC<StoryProps> = ({ company, open, onToggle }) => {
             }
           </CursorGroup>
         : null}
-      <div className={styles.picture}>
-        <Picture key={name} />
+      <div id={frameId} className={styles.frame}>
+        {reading
+          ? <div className={styles.account}>
+              <h4>{title}</h4>
+              {account.map((text) => (
+                <p key={text}>{text.replace(/ - /g, ", ")}</p>
+              ))}
+              {pointer === undefined ? <p>Result: {impact.replace(/ · /g, ", ")}.</p> : null}
+              {company.kind === "education"
+                ? null
+                : <p className={styles.role}>Built with {technologies.join(", ")}.</p>}
+              {company.links
+                ? <p className={kit.buttonRow}>
+                    {company.links.map(({ label, href }) => (
+                      <a
+                        key={href}
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={kit.link}
+                      >
+                        {label}
+                      </a>
+                    ))}
+                  </p>
+                : null}
+            </div>
+          : <Picture key={name} />}
       </div>
       <p className={styles.line}>{line}</p>
       <button
+        ref={switchRef}
         type="button"
-        aria-expanded={open}
-        aria-controls={detailId}
+        aria-controls={frameId}
         className={clsx(kit.button, kit.outline, kit.small)}
-        onClick={onToggle}
+        onClick={swap}
       >
-        {open ? "Close the details" : "Read exactly what I did"}
+        {reading ? "Back to the animation" : "Read exactly what I did"}
       </button>
-      <div id={detailId} hidden={!open} className={styles.account}>
-        <h4>{title}</h4>
-        {account.map((text) => (
-          <p key={text}>{text.replace(/ - /g, ", ")}</p>
-        ))}
-        {pointer === undefined ? <p>Result: {impact.replace(/ · /g, ", ")}.</p> : null}
-        {company.kind === "education"
-          ? null
-          : <p className={styles.role}>Built with {technologies.join(", ")}.</p>}
-        {company.links
-          ? <p className={kit.buttonRow}>
-              {company.links.map(({ label, href }) => (
-                <a key={href} href={href} target="_blank" rel="noreferrer" className={kit.link}>
-                  {label}
-                </a>
-              ))}
-            </p>
-          : null}
-      </div>
     </div>
   );
 };
@@ -90,7 +114,6 @@ const Story: FC<StoryProps> = ({ company, open, onToggle }) => {
 /** The gantt and the list below it said the same thing, so now they are one. */
 export const Experience: FC = () => {
   const [selectedId, setSelectedId] = useState(COMPANIES_BY_RECENCY[0].id);
-  const [open, setOpen] = useState(false);
   const selected = COMPANIES_BY_RECENCY.find(({ id }) => id === selectedId)!;
 
   return (
@@ -127,8 +150,7 @@ export const Experience: FC = () => {
         }
       </CursorGroup>
 
-      {/* Someone who opened the details once is reading, so they stay open. */}
-      <Story key={selectedId} company={selected} open={open} onToggle={() => setOpen(!open)} />
+      <Story key={selectedId} company={selected} />
     </div>
   );
 };

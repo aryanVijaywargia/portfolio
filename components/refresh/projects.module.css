@@ -1,10 +1,10 @@
-/* A cover is about 296px wide, so everything in it is sized for that. */
+/* Fills a cover, which is about 296 by 155, so everything in it is sized for that. */
 .demo {
   position: relative;
-  height: 214px;
+  height: 100%;
   overflow: hidden;
   background: rgb(var(--v2-term));
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.4;
 }
 
@@ -30,14 +30,27 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 56px;
-  padding: 8px 9px 8px 12px;
+  min-height: 44px;
+  padding: 5px 6px 5px 11px;
+  line-height: 1.2;
   border-top: 1px solid var(--line);
   color: var(--fg-2);
 }
 
 .review button {
   flex: none;
+  min-height: 32px;
+  padding: 0 27px 0 11px;
+  font-size: 14px;
+}
+
+.review button::after {
+  right: 11px;
+}
+
+.review button:hover::after,
+.review button:focus-visible::after {
+  right: 0;
 }
 
 /* Herdr Brain */
@@ -49,7 +62,7 @@
 }
 
 .agent {
-  padding: 10px 12px;
+  padding: 8px 10px;
   color: var(--fg-3);
 }
 
@@ -59,13 +72,14 @@
 
 .agent b {
   display: block;
-  margin-bottom: 4px;
   color: var(--fg);
   font-weight: 500;
 }
 
 .lesson {
-  margin-top: 3px;
+  margin-top: 2px;
+  font-size: 12px;
+  white-space: nowrap;
   color: rgb(var(--v2-hue-teal-text));
 }
 
@@ -81,13 +95,13 @@
   flex: 1;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
-  padding: 10px;
+  padding: 7px;
 }
 
 .step {
   display: flex;
   align-items: flex-end;
-  padding: 6px 8px;
+  padding: 4px 6px;
   background: rgb(var(--v2-hue-brass) / 0.12);
   color: var(--fg-3);
   line-height: 1.2;
