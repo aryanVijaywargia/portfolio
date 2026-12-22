@@ -1,12 +1,12 @@
+import clsx from "clsx";
 import { useAchievementActions } from "components/achievements";
-import { MoonIcon, StarIcon, SunIcon } from "@heroicons/react/24/solid";
+import { StarIcon } from "@heroicons/react/24/solid";
 import { SiGithub } from "@react-icons/all-files/si/SiGithub";
 import { Link } from "components/link";
 import { InteractiveTerminal } from "components/interactive-terminal";
-import ToggleSwitch from "components/toggle-switch";
+import { ThemeSwitch } from "components/theme-switch";
 import { HERO } from "content/hero";
-import { useTheme } from "next-themes";
-import { FC, useEffect, useState } from "react";
+import { FC } from "react";
 import { useChatbot } from "components/_stores/chatbot-store";
 import { DogIcon } from "components/icons/dog-icon";
 import { AnimatedRoleHeading } from "components/animated-role-heading";
@@ -17,14 +17,8 @@ type HeroProps = {
 };
 
 export const Hero: FC<HeroProps> = ({ initialScratchpadNotes }) => {
-  const { theme, setTheme } = useTheme();
-  const [themeMounted, setThemeMounted] = useState(false);
   const requestChatbot = useChatbot((state) => state.requestChatbot);
   const { trackAchievementEvent } = useAchievementActions();
-
-  useEffect(() => {
-    setThemeMounted(true);
-  }, []);
 
   const handleOpenChatbot = () => {
     // Scroll to terminal section
@@ -39,11 +33,6 @@ export const Hero: FC<HeroProps> = ({ initialScratchpadNotes }) => {
       },
       300
     );
-  };
-
-  const handleThemeToggle = (isDark: boolean) => {
-    setTheme(isDark ? "dark" : "light");
-    trackAchievementEvent({ type: "hero:theme-toggled" });
   };
 
   const handleWowClick = () => {
@@ -80,11 +69,17 @@ export const Hero: FC<HeroProps> = ({ initialScratchpadNotes }) => {
           <span className="sr-only">GitHub Profile</span>
           <SiGithub className="h-5 w-5" />
         </Link>
-        <ToggleSwitch
-          enabled={themeMounted && theme === "dark"}
-          setEnabled={handleThemeToggle}
-          enabledIcon={<MoonIcon className="h-3 w-3 text-slate-400" />}
-          disabledIcon={<SunIcon className="h-4 w-4 text-orange-400" />}
+        <ThemeSwitch
+          className="border-slate-300/60 bg-white/70 backdrop-blur d:border-slate-400/15 d:bg-slate-900/60"
+          knobClassName="bg-gray-900 d:bg-white"
+          optionClassName={(selected) =>
+            clsx(
+              "peer-focus-visible:ring-sky-500",
+              selected
+                ? "text-white d:text-gray-900"
+                : "text-gray-500 hover:text-gray-900 d:text-slate-400 d:hover:text-white"
+            )
+          }
         />
       </div>
 

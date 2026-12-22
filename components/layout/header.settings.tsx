@@ -1,8 +1,7 @@
 import { SiGithub } from "@react-icons/all-files/si/SiGithub";
 import { Link } from "components/link";
 import clsx from "clsx";
-import DarkmodeIcon from "components/darkmode-icon";
-import { useTheme } from "next-themes";
+import { ThemeButton } from "components/theme-button";
 import { FC } from "react";
 import { useChatbot } from "components/_stores/chatbot-store";
 import { DogIcon } from "components/icons/dog-icon";
@@ -12,7 +11,6 @@ type ProfileNavProps = {
 };
 
 export const ProfileNav: FC<ProfileNavProps> = ({ showNav }) => {
-  const { theme, setTheme } = useTheme();
   const requestChatbot = useChatbot((state) => state.requestChatbot);
 
   const handleOpenChatbot = () => {
@@ -47,17 +45,13 @@ export const ProfileNav: FC<ProfileNavProps> = ({ showNav }) => {
       </button>
 
       {/* Theme Toggle */}
-      <button
-        type="button"
+      <ThemeButton
         className={clsx(
           "rounded p-2 text-gray-500 transition-colors d:text-gray-300 d:h:text-gray-50 md:h:text-gray-900",
           showNav ? "h:text-gray-200" : "h:text-gray-900"
         )}
-        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      >
-        <span className="sr-only">Switch Color Theme</span>
-        <DarkmodeIcon />
-      </button>
+        glyphClassName="h-[18px] w-[18px]"
+      />
 
       {/* GitHub Link */}
       <Link
