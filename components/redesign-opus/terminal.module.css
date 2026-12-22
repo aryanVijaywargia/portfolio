@@ -1,0 +1,29 @@
+.section {
+  padding-bottom: clamp(80px, 10vw, 160px);
+}
+
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: 16px clamp(32px, 6vw, 110px);
+  padding-top: clamp(28px, 3vw, 48px);
+  border-top: 1px solid var(--line);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 20px;
+}
+
+.frame {
+  max-width: 860px;
+  margin: 40px auto 0;
+}
+
+@media (max-width: 860px) {
+  .head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

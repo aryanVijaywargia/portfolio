@@ -1,0 +1,151 @@
+/* The divisor is the width of the widest line in ems, so the name always runs
+   from margin to margin: "Vijaywargia" alone on phones, the full name above. */
+.name {
+  --name-ems: 4.84;
+  margin: clamp(20px, 3vw, 48px) 0 0 -0.02em;
+  font-size: calc((var(--fb-page) - 2 * var(--fb-pad)) / var(--name-ems));
+  font-stretch: 62%;
+  word-spacing: 0.06em;
+  font-weight: 760;
+  line-height: 0.8;
+  letter-spacing: -0.012em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.name span {
+  display: block;
+}
+
+.name span + span {
+  margin-top: 0.02em;
+}
+
+.intro {
+  display: grid;
+  gap: 28px var(--fb-gap);
+  margin-top: clamp(32px, 4.5vw, 80px);
+}
+
+.lead {
+  margin: 0;
+  font-size: clamp(25px, 3.05vw, 54px);
+  font-stretch: 80%;
+  font-weight: 470;
+  line-height: 1.1;
+  letter-spacing: -0.008em;
+  text-wrap: pretty;
+}
+
+.side {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  max-width: 46ch;
+}
+
+.side p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* ---------- the opening ledger ---------- */
+
+.ledger {
+  margin: clamp(48px, 6vw, 104px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--fb-rule);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px var(--fb-gap);
+  padding: 14px 0 16px;
+  border-top: 1px solid var(--fb-rule);
+}
+
+.row:first-child {
+  border-top: 2px solid var(--fb-ink);
+}
+
+.figure {
+  font-size: clamp(64px, 9.4vw, 168px);
+  font-stretch: 62%;
+  word-spacing: 0.06em;
+  font-weight: 720;
+  line-height: 0.84;
+  letter-spacing: -0.015em;
+}
+
+.caption {
+  font-size: clamp(19px, 1.7vw, 28px);
+  font-stretch: 80%;
+  font-weight: 560;
+  line-height: 1.1;
+}
+
+.note {
+  grid-column: 1 / -1;
+  max-width: 44ch;
+  margin-top: 6px;
+}
+
+@media (min-width: 820px) {
+  .name {
+    --name-ems: 7.28;
+  }
+
+  .name span {
+    display: inline;
+  }
+
+  .intro {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .lead {
+    grid-column: 1 / span 7;
+  }
+
+  .side {
+    grid-column: 8 / -1;
+    padding-top: 0.3em;
+  }
+
+  .row {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    padding: 16px 0 20px;
+  }
+
+  .figure {
+    grid-column: 1 / span 4;
+  }
+
+  .caption {
+    grid-column: 5 / span 4;
+  }
+
+  .note {
+    grid-column: 9 / -1;
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 1100px) {
+  .lead {
+    grid-column: 1 / span 8;
+  }
+
+  .side {
+    grid-column: 9 / -1;
+  }
+}

@@ -1,0 +1,142 @@
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 28px clamp(32px, 6vw, 110px);
+  align-items: end;
+}
+
+.head :global(p + p) {
+  margin-top: 18px;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: clamp(48px, 6vw, 88px);
+}
+
+.step {
+  display: grid;
+  align-content: start;
+}
+
+.bar {
+  position: relative;
+  height: clamp(72px, 9vw, 140px);
+  margin-bottom: 14px;
+  overflow: hidden;
+  background: var(--shade);
+}
+
+.bar::before {
+  position: absolute;
+  inset: 0;
+  background: var(--fill, transparent);
+  transform: scaleX(var(--amount, 0));
+  transform-origin: left;
+  content: "";
+}
+
+.step[data-state="done"] {
+  --fill: var(--ink);
+  --amount: 1;
+}
+
+.step[data-state="saved"] .bar {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.step[data-state="lost"] {
+  --fill: var(--red);
+  --amount: 0.6;
+}
+
+.step[data-state="running"] {
+  --fill: var(--blue);
+}
+
+.step[data-state="running"] .bar::before {
+  animation: fill 1300ms linear forwards;
+}
+
+@keyframes fill {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.stepName {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.stepState {
+  min-height: 1.5em;
+  color: var(--soft);
+}
+
+.step[data-state="lost"] .stepState {
+  color: var(--red-ink);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+  margin-top: 28px;
+}
+
+.kill {
+  min-height: 48px;
+  padding: 0 22px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 600;
+}
+
+.kill:disabled {
+  opacity: 0.45;
+}
+
+.how {
+  columns: 3 280px;
+  column-gap: clamp(28px, 4vw, 64px);
+}
+
+.how p {
+  margin: 12px 0 0;
+  break-inside: avoid;
+}
+
+@media (max-width: 860px) {
+  .head,
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .steps {
+    gap: 6px;
+  }
+
+  .step {
+    grid-template-columns: 26% minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .bar {
+    height: 48px;
+    margin: 0;
+  }
+
+  .stepState {
+    min-width: 4.8em;
+    text-align: right;
+  }
+
+  .controls p {
+    min-height: 3em;
+  }
+}

@@ -1,0 +1,99 @@
+.bar {
+  background: var(--fb-paper);
+  z-index: 40;
+}
+
+.inner {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 28px;
+  padding-top: 14px;
+  padding-bottom: 12px;
+  font-size: 15.5px;
+  font-weight: 520;
+}
+
+.name {
+  color: inherit;
+  text-decoration: none;
+  font-weight: 680;
+}
+
+.nav {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0 0;
+  padding-top: 4px;
+  font-size: clamp(13.5px, 3.9vw, 15.5px);
+  border-top: 1px solid var(--fb-rule);
+}
+
+.navLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 1.5px;
+}
+
+.navLink:hover {
+  text-decoration: underline;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 1.5px;
+}
+
+/* A disc printed half in each ink. */
+.toggleMark {
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid var(--fb-ink);
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--fb-ink) 50%, transparent 50%);
+}
+
+@media (min-width: 820px) {
+  .bar {
+    position: sticky;
+    top: 0;
+    border-bottom: 1px solid var(--fb-rule);
+  }
+
+  .inner {
+    grid-template-columns: 1fr auto auto;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .nav {
+    grid-column: auto;
+    grid-row: auto;
+    gap: clamp(18px, 2.2vw, 36px);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+  }
+}
