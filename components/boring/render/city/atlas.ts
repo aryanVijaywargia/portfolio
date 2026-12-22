@@ -1,66 +1,57 @@
 import * as THREE from "three";
 
-import { PALETTE } from "../toon";
+import { createSeededRandom } from "lib/boring/simulation/fixed-step";
+
 import type { Cell } from "./batch";
 
-const WIDTH = 1024;
-const HEIGHT = 1536;
+const SIZE = 2048;
 
-type Draw = (g: CanvasRenderingContext2D, w: number, h: number) => void;
+type G = CanvasRenderingContext2D;
+type Draw = (g: G, w: number, h: number) => void;
 
-const HINDI = '"Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", "Mangal", sans-serif';
+const HINDI =
+  '"Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari", "Mangal", "FreeSans", sans-serif';
 const LATIN = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 
 /** Generic trades only: no real businesses. */
 const SHOPS: [string, string, string, string][] = [
-  ["चाय", "TEA", "#b93f35", "#fbe9c4"],
-  ["किराना", "KIRANA", "#1f6b62", "#fbe9c4"],
-  ["कपड़े", "CLOTH", "#e3a92f", "#2a2230"],
-  ["मिठाई", "SWEETS", "#c2497a", "#fff1d6"],
-  ["किताबें", "BOOKS", "#2f5688", "#fbe9c4"],
-  ["दर्ज़ी", "TAILOR", "#f1e3c2", "#7d2f3a"],
-  ["मसाले", "SPICES", "#d2622a", "#fff1d6"],
-  ["फल", "FRUIT", "#4f8a3d", "#fff6d8"],
-  ["बर्तन", "UTENSILS", "#514a7c", "#f8dfa0"],
-  ["ज़री", "ZARI", "#8e2f55", "#f5cf6a"],
-  ["साइकिल", "CYCLES", "#2a7f97", "#fff1d6"],
-  ["फोटो", "PHOTO", "#f0d34f", "#a4312f"],
-  ["चश्मा", "OPTICS", "#f4ecd8", "#1f5f7d"],
-  ["जूते", "SHOES", "#7d4a2c", "#fbe3b0"],
-  ["नमकीन", "NAMKEEN", "#cf3f2f", "#ffe27a"],
-  ["स्टेशनरी", "STATIONERY", "#35736b", "#ffe9b0"],
+  ["चाय", "TEA & SNACKS", "#7d2a22", "#f4dfae"],
+  ["किराना", "GENERAL STORE", "#1d4c45", "#f0dfb4"],
+  ["कपड़े", "CLOTH HOUSE", "#b98524", "#2a1a14"],
+  ["मिठाई", "SWEETS", "#7c2947", "#f7dca0"],
+  ["किताबें", "BOOK DEPOT", "#24406b", "#f1e4c0"],
+  ["दर्ज़ी", "TAILORS", "#d9cba8", "#6b2530"],
+  ["मसाले", "SPICES", "#a8481c", "#f8e2b0"],
+  ["फल", "FRUIT & JUICE", "#3a6430", "#f7ecbc"],
+  ["बर्तन", "UTENSILS", "#3b3561", "#eccf8c"],
+  ["ज़री", "ZARI WORK", "#5f1f3a", "#e8bd5a"],
+  ["साइकिल", "CYCLE REPAIR", "#1e5a70", "#f4e3bb"],
+  ["फोटो", "PHOTO STUDIO", "#c9a534", "#6d1f1c"],
+  ["चश्मा", "OPTICALS", "#dcd2b8", "#1b4a63"],
+  ["जूते", "FOOTWEAR", "#54301c", "#efd096"],
+  ["नमकीन", "NAMKEEN", "#97291e", "#f8d860"],
+  ["स्टेशनरी", "STATIONERY", "#285048", "#f2dc9c"],
 ];
 
 const LANDMARK_SIGNS: Record<string, [string, string]> = {
   "kamla-park": ["कमला पार्क", "Kamla Park"],
-  "taj-ul-masajid": ["ताज-उल-मसाजिद", "Taj-ul-Masajid"],
   "gohar-mahal": ["गौहर महल", "Gohar Mahal"],
-  "chowk-bazaar": ["चौक बाज़ार", "Chowk Bazaar"],
   "moti-masjid": ["मोती मस्जिद", "Moti Masjid"],
-  "bharat-bhavan": ["भारत भवन", "Bharat Bhavan"],
-  "tribal-museum": ["जनजातीय संग्रहालय", "Tribal Museum"],
-  "manav-sangrahalaya": ["मानव संग्रहालय", "Manav Sangrahalaya"],
-  "van-vihar": ["वन विहार", "Van Vihar"],
-  "new-market": ["न्यू मार्केट", "New Market"],
-  "birla-mandir": ["बिरला मंदिर", "Birla Mandir"],
-  "shaurya-smarak": ["शौर्य स्मारक", "Shaurya Smarak"],
-  "rani-kamlapati-station": ["रानी कमलापति", "Rani Kamlapati Stn"],
-  "db-mall": ["डीबी मॉल", "DB Mall"],
   "upper-lake": ["बड़ा तालाब", "Upper Lake"],
   "lower-lake": ["छोटा तालाब", "Lower Lake"],
 };
 
 const BILLBOARDS: [string, string, string, string][] = [
-  ["झीलों का शहर", "CITY OF LAKES", "#2f7f8a", "#fbe9c4"],
-  ["धीरे चलें", "GO SLOW, SAY HELLO", "#e9b949", "#17181d"],
-  ["पेड़ लगाएँ", "PLANT A TREE", "#5f8546", "#fff6d8"],
-  ["नमस्ते भोपाल", "NAMASTE BHOPAL", "#df604f", "#fff1d6"],
+  ["झीलों का शहर", "CITY OF LAKES", "#1f5560", "#f4e0b2"],
+  ["धीरे चलें", "GO SLOW, SAY HELLO", "#c9962c", "#1c1712"],
+  ["पेड़ लगाएँ", "PLANT A TREE", "#3f6130", "#f5ebc4"],
+  ["नमस्ते भोपाल", "NAMASTE BHOPAL", "#a8432f", "#f8e8c8"],
 ];
 
-const STRIPES = ["#c8473c", "#2f7d73", "#e0a030", "#3c6499", "#b0527f", "#d7d0bd"];
+const STRIPES = ["#9c3a30", "#2c6058", "#b98330", "#35527c", "#7f4560", "#8f8a7c"];
 
 const text = (
-  g: CanvasRenderingContext2D,
+  g: G,
   value: string,
   x: number,
   y: number,
@@ -76,237 +67,375 @@ const text = (
   g.fillText(value, x, y, limit);
 };
 
+/** Drips, scuffs and faded patches over anything painted. */
+const weather = (g: G, w: number, h: number, amount: number, seed: string) => {
+  const random = createSeededRandom(seed);
+  g.save();
+  for (let k = 0; k < 26 * amount; k += 1) {
+    const r = (0.05 + random() * 0.22) * Math.max(w, h);
+    const x = random() * w;
+    const y = random() * h;
+    const blot = g.createRadialGradient(x, y, 0, x, y, r);
+    const dark = random() < 0.6;
+    blot.addColorStop(0, dark ? "rgba(40,28,18,0.17)" : "rgba(255,240,214,0.13)");
+    blot.addColorStop(1, "rgba(60,44,30,0)");
+    g.fillStyle = blot;
+    g.fillRect(0, 0, w, h);
+  }
+  for (let k = 0; k < 30 * amount; k += 1) {
+    const x = random() * w;
+    const long = h * (0.15 + random() * 0.6);
+    const drip = g.createLinearGradient(0, 0, 0, long);
+    drip.addColorStop(0, "rgba(38,26,16,0.28)");
+    drip.addColorStop(1, "rgba(38,26,16,0)");
+    g.fillStyle = drip;
+    g.fillRect(x, 0, 1 + random() * 3, long);
+  }
+  g.restore();
+};
+
 const signBoard =
-  (hindi: string, latin: string, ground: string, ink: string): Draw =>
+  (hindi: string, latin: string, ground: string, lettering: string): Draw =>
   (g, w, h) => {
     g.fillStyle = ground;
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = PALETTE.ink;
-    g.lineWidth = 5;
-    g.strokeRect(2, 2, w - 4, h - 4);
-    text(g, hindi, w * 0.3, h * 0.54, h * 0.62, HINDI, ink, w * 0.5);
-    text(g, latin, w * 0.76, h * 0.55, h * 0.4, LATIN, ink, w * 0.4);
+    const sheen = g.createLinearGradient(0, 0, 0, h);
+    sheen.addColorStop(0, "rgba(255,255,255,0.16)");
+    sheen.addColorStop(0.5, "rgba(255,255,255,0)");
+    sheen.addColorStop(1, "rgba(0,0,0,0.24)");
+    g.fillStyle = sheen;
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = lettering;
+    g.globalAlpha = 0.65;
+    g.lineWidth = 3;
+    g.strokeRect(8, 8, w - 16, h - 16);
+    g.globalAlpha = 1;
+    text(g, hindi, w * 0.27, h * 0.55, h * 0.6, HINDI, lettering, w * 0.42);
+    text(g, latin, w * 0.72, h * 0.54, h * 0.36, LATIN, lettering, w * 0.46);
+    weather(g, w, h, 0.9, latin);
   };
 
 const wayfinding =
   (hindi: string, latin: string, ground: string): Draw =>
   (g, w, h) => {
-    g.fillStyle = "#fbf6e6";
+    g.fillStyle = "#e9e2d0";
     g.fillRect(0, 0, w, h);
     g.fillStyle = ground;
-    g.fillRect(4, 4, w - 8, h - 8);
-    text(g, hindi, w / 2, h * 0.32, h * 0.4, HINDI, "#fff8e4", w * 0.9);
-    text(g, latin, w / 2, h * 0.72, h * 0.36, LATIN, "#fff8e4", w * 0.9);
+    g.fillRect(6, 6, w - 12, h - 12);
+    text(g, hindi, w / 2, h * 0.32, h * 0.38, HINDI, "#f1ead8", w * 0.9);
+    text(g, latin, w / 2, h * 0.72, h * 0.3, LATIN, "#f1ead8", w * 0.9);
+    weather(g, w, h, 0.5, latin);
   };
 
-/** Drawn in greys so the vertex colour paints the frame; the glass stays dark either way. */
-const pane =
-  (columns: number, rows: number, glass: string, shine: string): Draw =>
-  (g, w, h) => {
-    g.fillStyle = "#ffffff";
-    g.fillRect(0, 0, w, h);
-    const edge = w * 0.09;
-    g.fillStyle = PALETTE.ink;
-    g.fillRect(edge * 0.55, edge * 0.55, w - edge * 1.1, h - edge * 1.1);
-    const cw = (w - edge * 2) / columns;
-    const ch = (h - edge * 2) / rows;
-    for (let i = 0; i < columns; i += 1) {
-      for (let j = 0; j < rows; j += 1) {
-        const x = edge + i * cw + 2;
-        const y = edge + j * ch + 2;
-        g.fillStyle = glass;
-        g.fillRect(x, y, cw - 4, ch - 4);
-        g.fillStyle = shine;
-        g.beginPath();
-        g.moveTo(x, y + (ch - 4) * 0.7);
-        g.lineTo(x + (cw - 4) * 0.75, y);
-        g.lineTo(x + cw - 4, y);
-        g.lineTo(x + cw - 4, y + (ch - 4) * 0.12);
-        g.lineTo(x, y + ch - 4);
-        g.closePath();
-        g.fill();
-      }
+/** Dark room behind glass: curtains, bars, and a slanting reflection of the sky. */
+const glazing = (g: G, w: number, h: number, warm: boolean, curtain: string) => {
+  const room = g.createLinearGradient(0, 0, 0, h);
+  room.addColorStop(0, warm ? "#8d5a26" : "#2a2c30");
+  room.addColorStop(1, warm ? "#d79344" : "#15161a");
+  g.fillStyle = room;
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = curtain;
+  g.globalAlpha = 0.8;
+  [
+    [0, 0.3],
+    [0.74, 0.26],
+  ].forEach(([from, wide]) => {
+    for (let k = 0; k < 5; k += 1) {
+      g.globalAlpha = 0.45 + (k % 2) * 0.35;
+      g.fillRect((from + (wide * k) / 5) * w, 0, (wide * w) / 5 + 1, h);
     }
+  });
+  g.globalAlpha = 1;
+  if (warm) return;
+  const sky = g.createLinearGradient(0, 0, w, h);
+  sky.addColorStop(0, "rgba(206,170,140,0.42)");
+  sky.addColorStop(0.45, "rgba(150,140,146,0.10)");
+  sky.addColorStop(0.46, "rgba(206,170,140,0.26)");
+  sky.addColorStop(0.75, "rgba(120,120,134,0.04)");
+  g.fillStyle = sky;
+  g.fillRect(0, 0, w, h);
+};
+
+/** Frames are white, so the vertex colour paints them; it also tints the room a little. */
+const casement =
+  (columns: number, rows: number, curtain: string, warm = false): Draw =>
+  (g, w, h) => {
+    glazing(g, w, h, warm, curtain);
+    const bar = w * 0.055;
+    g.fillStyle = "#1a1714";
+    for (let x = w * 0.1; x < w; x += w * 0.1) g.fillRect(x, 0, 2.5, h);
+    g.fillStyle = "#ffffff";
+    g.fillRect(0, 0, w, bar);
+    g.fillRect(0, h - bar, w, bar);
+    for (let k = 0; k <= columns; k += 1) {
+      g.fillRect((k / columns) * w - bar * (k ? (k === columns ? 1 : 0.6) : 0), 0, bar * 1.1, h);
+    }
+    for (let k = 1; k < rows; k += 1) g.fillRect(0, (k / rows) * h - bar * 0.3, w, bar * 0.6);
+    g.fillStyle = "rgba(0,0,0,0.4)";
+    g.fillRect(0, bar, w, h * 0.05);
+    for (let k = 1; k < columns; k += 1) g.fillRect((k / columns) * w + bar * 0.5, bar, 4, h);
   };
+
+const louvres: Draw = (g, w, h) => {
+  g.fillStyle = "#cfcfcf";
+  g.fillRect(0, 0, w, h);
+  [0, 1].forEach((side) => {
+    const x = side * (w / 2);
+    g.fillStyle = "#ffffff";
+    g.fillRect(x + 3, 3, w / 2 - 6, h - 6);
+    for (let y = 16; y < h - 18; y += 11) {
+      if (Math.abs(y - h / 2) < 9) continue;
+      const slat = g.createLinearGradient(0, y, 0, y + 11);
+      slat.addColorStop(0, "#f4f4f4");
+      slat.addColorStop(0.7, "#9d9d9d");
+      slat.addColorStop(1, "#3e3e3e");
+      g.fillStyle = slat;
+      g.fillRect(x + 14, y, w / 2 - 28, 11);
+    }
+  });
+  g.fillStyle = "#1c1a18";
+  g.fillRect(w / 2 - 2, 0, 4, h);
+  weather(g, w, h, 0.8, "louvres");
+};
+
+const roller: Draw = (g, w, h) => {
+  for (let y = 0; y < h; y += 12) {
+    const slat = g.createLinearGradient(0, y, 0, y + 12);
+    slat.addColorStop(0, "#6f6f6f");
+    slat.addColorStop(0.25, "#f2f2f2");
+    slat.addColorStop(0.75, "#c4c4c4");
+    slat.addColorStop(1, "#5c5c5c");
+    g.fillStyle = slat;
+    g.fillRect(0, y, w, 12);
+  }
+  g.fillStyle = "#8b8b8b";
+  g.fillRect(0, h - 20, w, 16);
+  g.fillStyle = "#33302c";
+  g.fillRect(w * 0.46, h - 16, w * 0.08, 7);
+  weather(g, w, h, 1.6, "roller");
+};
+
+const door: Draw = (g, w, h) => {
+  g.fillStyle = "#e8e8e8";
+  g.fillRect(0, 0, w, h);
+  [0, 1].forEach((side) => {
+    const x = side * (w / 2) + 7;
+    const wide = w / 2 - 14;
+    [
+      [0.04, 0.28],
+      [0.36, 0.24],
+      [0.64, 0.31],
+    ].forEach(([from, tall]) => {
+      g.fillStyle = "#6a6a6a";
+      g.fillRect(x + 6, from * h, wide - 12, tall * h);
+      g.fillStyle = "#d0d0d0";
+      g.fillRect(x + 11, from * h + 6, wide - 22, tall * h - 9);
+    });
+  });
+  g.fillStyle = "#1b1815";
+  g.fillRect(w / 2 - 2, 0, 4, h);
+  g.fillStyle = "#a88a4a";
+  g.fillRect(w / 2 - 13, h * 0.5, 7, 16);
+  g.fillRect(w / 2 + 6, h * 0.5, 7, 16);
+  weather(g, w, h, 1.2, "door");
+};
 
 const PATTERNS: Record<string, [w: number, h: number, draw: Draw]> = {
-  window: [64, 96, pane(2, 2, "#3b4a55", "#6f8b93")],
-  slider: [96, 64, pane(3, 1, "#35505c", "#7fa6ab")],
-  band: [256, 64, pane(8, 1, "#33525f", "#82adb2")],
-  glass: [128, 128, pane(4, 4, "#3c6f80", "#93c4c6")],
-  shutters: [
-    64,
-    96,
-    (g, w, h) => {
-      g.fillStyle = PALETTE.ink;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#ffffff";
-      g.fillRect(5, 5, w / 2 - 7, h - 10);
-      g.fillRect(w / 2 + 2, 5, w / 2 - 7, h - 10);
-      g.fillStyle = "#8f8f8f";
-      for (let y = 12; y < h - 10; y += 9) {
-        g.fillRect(9, y, w / 2 - 15, 3);
-        g.fillRect(w / 2 + 6, y, w / 2 - 15, 3);
-      }
-    },
-  ],
-  roller: [
-    96,
-    96,
-    (g, w, h) => {
-      g.fillStyle = "#ffffff";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#a9a9a9";
-      for (let y = 4; y < h; y += 10) g.fillRect(0, y, w, 4);
-      g.fillStyle = "#5d5d5d";
-      g.fillRect(0, h - 8, w, 8);
-      g.fillRect(0, 0, 4, h);
-      g.fillRect(w - 4, 0, 4, h);
-    },
-  ],
-  door: [
-    64,
-    96,
-    (g, w, h) => {
-      g.fillStyle = PALETTE.ink;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#ffffff";
-      g.fillRect(6, 6, w / 2 - 8, h - 6);
-      g.fillRect(w / 2 + 2, 6, w / 2 - 8, h - 6);
-      g.fillStyle = "#9b9b9b";
-      [14, 44, 70].forEach((y) => {
-        g.fillRect(12, y, w / 2 - 20, 18);
-        g.fillRect(w / 2 + 8, y, w / 2 - 20, 18);
-      });
-    },
-  ],
+  casement: [160, 208, casement(2, 3, "#8b6a4e")],
+  casementB: [160, 208, casement(2, 2, "#54706c")],
+  casementLit: [160, 208, casement(2, 3, "#a06a3a", true)],
+  slider: [240, 176, casement(2, 1, "#8d8578")],
+  sliderLit: [240, 176, casement(2, 1, "#b17f48", true)],
+  band: [320, 144, casement(5, 1, "#4a4c50")],
+  louvres: [160, 208, louvres],
+  roller: [256, 224, roller],
+  door: [160, 240, door],
   jali: [
+    128,
     96,
-    64,
     (g, w, h) => {
       g.fillStyle = "#ffffff";
       g.fillRect(0, 0, w, h);
-      g.fillStyle = "#4c4238";
       for (let x = 8; x < w; x += 16) {
         for (let y = 8; y < h; y += 16) {
+          g.fillStyle = "#2b2521";
           g.beginPath();
-          g.moveTo(x, y - 6);
-          g.lineTo(x + 6, y);
-          g.lineTo(x, y + 6);
-          g.lineTo(x - 6, y);
+          g.moveTo(x, y - 7);
+          g.quadraticCurveTo(x + 1, y - 1, x + 7, y);
+          g.quadraticCurveTo(x + 1, y + 1, x, y + 7);
+          g.quadraticCurveTo(x - 1, y + 1, x - 7, y);
+          g.quadraticCurveTo(x - 1, y - 1, x, y - 7);
           g.fill();
         }
       }
     },
   ],
-  railing: [
-    128,
-    48,
+  tin: [
+    160,
+    160,
     (g, w, h) => {
-      g.fillStyle = "#4d4a48";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#ffffff";
-      g.fillRect(0, 0, w, 8);
-      g.fillRect(0, h - 7, w, 7);
-      for (let x = 2; x < w; x += 12) g.fillRect(x, 0, 5, h);
+      for (let x = 0; x < w; x += 16) {
+        const rib = g.createLinearGradient(x, 0, x + 16, 0);
+        rib.addColorStop(0, "#777777");
+        rib.addColorStop(0.4, "#ffffff");
+        rib.addColorStop(1, "#777777");
+        g.fillStyle = rib;
+        g.fillRect(x, 0, 16, h);
+      }
+      weather(g, w, h, 2.4, "tin");
     },
   ],
   tiles: [
-    128,
-    128,
+    192,
+    192,
     (g, w, h) => {
-      g.fillStyle = "#ffffff";
-      g.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 16) {
-        g.fillStyle = "#b4b4b4";
-        g.fillRect(0, y, w, 4);
-        for (let x = (y / 16) % 2 ? 0 : 8; x < w; x += 16) g.fillRect(x, y, 3, 16);
+      const random = createSeededRandom("tiles");
+      for (let y = 0; y < h; y += 24) {
+        for (let x = -12; x < w; x += 24) {
+          const v = 175 + random() * 80;
+          const left = x + ((y / 24) % 2) * 12;
+          const tile = g.createLinearGradient(0, y, 0, y + 24);
+          tile.addColorStop(0, `rgb(${v * 0.55},${v * 0.55},${v * 0.55})`);
+          tile.addColorStop(0.3, `rgb(${v},${v * 0.97},${v * 0.94})`);
+          tile.addColorStop(1, `rgb(${v * 0.85},${v * 0.82},${v * 0.8})`);
+          g.fillStyle = tile;
+          g.fillRect(left, y, 23, 24);
+          g.fillStyle = "rgba(30,20,14,0.7)";
+          g.fillRect(left + 22, y, 2, 24);
+        }
       }
+      weather(g, w, h, 1.4, "tiles");
     },
   ],
-  slabs: [
+  brick: [
+    392,
+    288,
+    (g, w, h) => {
+      const random = createSeededRandom("brick");
+      g.fillStyle = "#a39482";
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 12) {
+        for (let x = ((y / 12) % 2) * -14; x < w; x += 28) {
+          const v = 120 + random() * 60;
+          g.fillStyle = `rgb(${v}, ${v * 0.56}, ${v * 0.42})`;
+          g.fillRect(x + 1, y + 1, 26, 10);
+        }
+      }
+      weather(g, w, h, 1, "brick");
+    },
+  ],
+  wood: [
     128,
     128,
     (g, w, h) => {
-      g.fillStyle = "#ffffff";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#d4d4d4";
-      for (let i = 0; i < 4; i += 1) {
-        g.fillRect(i * 32, 0, 2, h);
-        g.fillRect(0, i * 32, w, 2);
+      const random = createSeededRandom("wood");
+      for (let x = 0; x < w; x += 21) {
+        const v = 180 + random() * 70;
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(x, 0, 20, h);
+        for (let k = 0; k < 7; k += 1) {
+          g.fillStyle = "rgba(40,24,12,0.22)";
+          g.fillRect(x + random() * 19, 0, 1.4, h);
+        }
+        g.fillStyle = "#3a2a1e";
+        g.fillRect(x + 20, 0, 1.6, h);
       }
-      g.fillStyle = "#e6e6e6";
-      g.fillRect(34, 2, 30, 30);
-      g.fillRect(66, 66, 62, 30);
-      g.fillRect(2, 98, 30, 30);
-    },
-  ],
-  solar: [
-    96,
-    64,
-    (g, w, h) => {
-      g.fillStyle = "#cfd6d6";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#27405e";
-      for (let i = 0; i < 4; i += 1) {
-        for (let j = 0; j < 2; j += 1) g.fillRect(3 + i * 23, 3 + j * 30, 20, 27);
-      }
-      g.fillStyle = "#5b7ea2";
-      g.fillRect(3, 3, 43, 5);
-    },
-  ],
-  mural: [
-    256,
-    64,
-    (g, w, h) => {
-      g.fillStyle = "#f3e2bd";
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = "#a8432f";
-      for (let x = 0; x < w; x += 16) {
-        g.beginPath();
-        g.moveTo(x, h);
-        g.lineTo(x + 8, h - 14);
-        g.lineTo(x + 16, h);
-        g.fill();
-        g.beginPath();
-        g.moveTo(x, 0);
-        g.lineTo(x + 8, 12);
-        g.lineTo(x + 16, 0);
-        g.fill();
-      }
-      ["#1f5f62", "#c97a24", "#7a2f3d", "#4e7038"].forEach((color, k) => {
-        const x = 34 + k * 62;
-        g.strokeStyle = color;
-        g.fillStyle = color;
-        g.lineWidth = 5;
-        g.beginPath();
-        g.arc(x, 32, 13, 0, Math.PI * 2);
-        g.stroke();
-        g.beginPath();
-        g.arc(x, 32, 5, 0, Math.PI * 2);
-        g.fill();
-        for (let d = 0; d < 6; d += 1)
-          g.fillRect(x + 21 + (d % 2) * 8, 18 + Math.floor(d / 2) * 12, 5, 5);
-      });
     },
   ],
 };
 
-const goods =
-  (colors: string[]): Draw =>
+/** Stocked shelves in lamplight; `fill` paints one bay of one shelf. */
+const interior =
+  (seed: string, fill: (g: G, x: number, y: number, r: () => number) => void): Draw =>
   (g, w, h) => {
-    g.fillStyle = "#2c2524";
+    const random = createSeededRandom(`shop:${seed}`);
+    g.fillStyle = "#2a1c13";
     g.fillRect(0, 0, w, h);
-    for (let row = 0; row < 4; row += 1) {
-      const y = 10 + row * 22;
-      for (let x = 4; x < w - 6; x += 12) {
-        g.fillStyle = colors[(x / 4 + row * 3) % colors.length | 0];
-        g.fillRect(x, y + ((x + row) % 3), 9, 15);
-      }
-      g.fillStyle = "#a37b4f";
-      g.fillRect(0, y + 17, w, 4);
+    const rows = 5;
+    const tall = (h * 0.8) / rows;
+    for (let row = 0; row < rows; row += 1) {
+      const y = h * 0.05 + row * tall;
+      g.fillStyle = "#120b07";
+      g.fillRect(0, y, w, tall);
+      for (let x = 4; x < w - 8; x += 13) fill(g, x, y + tall - 5, random);
+      g.fillStyle = "#8a6238";
+      g.fillRect(0, y + tall - 5, w, 5);
     }
+    // Counter, packets hanging from the lintel, and a pool of tungsten light.
+    g.fillStyle = "#6b4426";
+    g.fillRect(0, h * 0.84, w, h * 0.16);
+    g.fillStyle = "#9a6b3f";
+    g.fillRect(0, h * 0.82, w, 7);
+    for (let x = 6; x < w; x += 22) {
+      if (random() < 0.4) continue;
+      const pack = Math.floor(random() * PACKS.length);
+      for (let k = 0; k < 4; k += 1) {
+        g.fillStyle = PACKS[(pack + (k % 2) * 3) % PACKS.length];
+        g.fillRect(x, 2 + k * 11, 11, 10);
+      }
+    }
+    const lamp = g.createRadialGradient(w * 0.5, h * 0.12, 8, w * 0.5, h * 0.35, w * 0.62);
+    lamp.addColorStop(0, "rgba(255,226,160,0.55)");
+    lamp.addColorStop(0.45, "rgba(255,180,90,0.14)");
+    lamp.addColorStop(1, "rgba(20,10,4,0.72)");
+    g.fillStyle = lamp;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#fff3d0";
+    g.beginPath();
+    g.arc(w * 0.5, h * 0.13, 6, 0, 6.3);
+    g.fill();
   };
+
+const PACKS = [
+  "#8c3a2c",
+  "#b5802f",
+  "#3f5f45",
+  "#c9b88e",
+  "#2f5560",
+  "#7a2f3e",
+  "#a3592b",
+  "#d4cbb6",
+];
+const packets = (g: G, x: number, y: number, r: () => number) => {
+  // The same product stands three abreast.
+  const brand = Math.floor(x / 39) * 7 + Math.floor(y / 30) * 3;
+  const h = 17 + ((brand * 5) % 11);
+  g.fillStyle = PACKS[brand % PACKS.length];
+  g.fillRect(x, y - h, 11.5, h);
+  g.fillStyle = PACKS[(brand + 3) % PACKS.length];
+  g.fillRect(x + 1.5, y - h * 0.68, 8.5, h * 0.3);
+  g.fillStyle = `rgba(0,0,0,${0.1 + r() * 0.25})`;
+  g.fillRect(x + 10, y - h, 1.5, h);
+};
+const jars = (g: G, x: number, y: number, r: () => number) => {
+  g.fillStyle = `hsl(${18 + r() * 34}, ${45 + r() * 30}%, ${32 + r() * 26}%)`;
+  g.fillRect(x, y - 20, 11, 20);
+  g.fillStyle = "#b9b4a8";
+  g.fillRect(x, y - 25, 11, 5);
+  g.fillStyle = "rgba(255,255,255,0.35)";
+  g.fillRect(x + 2, y - 19, 2, 17);
+};
+const bolts = (g: G, x: number, y: number, r: () => number) => {
+  for (let k = 0; k < 4; k += 1) {
+    g.fillStyle = `hsl(${330 + r() * 90}, ${30 + r() * 30}%, ${28 + r() * 26}%)`;
+    g.fillRect(x, y - 7 - k * 7, 12, 6);
+  }
+};
+const books = (g: G, x: number, y: number, r: () => number) => {
+  for (let k = 0; k < 3; k += 1) {
+    const h = 18 + r() * 11;
+    g.fillStyle = `hsl(${r() * 360}, ${25 + r() * 35}%, ${30 + r() * 30}%)`;
+    g.fillRect(x + k * 4, y - h, 3.4, h);
+  }
+};
+const pots = (g: G, x: number, y: number, r: () => number) => {
+  const v = 130 + r() * 100;
+  g.fillStyle = `rgb(${v}, ${v * 0.92}, ${v * 0.8})`;
+  g.beginPath();
+  g.ellipse(x + 6, y - 8, 6, 8, 0, 0, 6.3);
+  g.fill();
+  g.fillRect(x + 1, y - 18, 10, 3);
+};
 
 export type Atlas = {
   texture: THREE.CanvasTexture;
@@ -315,25 +444,26 @@ export type Atlas = {
   billboards: Cell[];
   stripes: Cell[];
   goods: Cell[];
+  posters: Cell[];
   names: Record<string, Cell>;
   patterns: Record<string, Cell>;
 };
 
-/** Paints every sign and façade pattern into one texture, so the whole city shares a material. */
-export const createAtlas = (kiosks: { id: string; label: string }[], scale: number): Atlas => {
+/** Paints every sign, window and shopfront into one texture, so the city shares a material. */
+export const createAtlas = (scale: number, anisotropy: number): Atlas => {
   const canvas = document.createElement("canvas");
-  canvas.width = WIDTH * scale;
-  canvas.height = HEIGHT * scale;
+  canvas.width = SIZE * scale;
+  canvas.height = SIZE * scale;
   const g = canvas.getContext("2d")!;
   g.fillStyle = "#ffffff";
   g.fillRect(0, 0, canvas.width, canvas.height);
   g.scale(scale, scale);
-  const pad = 4;
+  const pad = 6;
   let x = 0;
   let y = 0;
   let shelf = 0;
   const place = (w: number, h: number, draw: Draw): Cell => {
-    if (x + w + pad * 2 > WIDTH) {
+    if (x + w + pad * 2 > SIZE) {
       x = 0;
       y += shelf;
       shelf = 0;
@@ -355,87 +485,114 @@ export const createAtlas = (kiosks: { id: string; label: string }[], scale: numb
     draw(g, w, h);
     g.restore();
     const cell: Cell = [
-      (x + pad) / WIDTH,
-      1 - (y + pad + h) / HEIGHT,
-      (x + pad + w) / WIDTH,
-      1 - (y + pad) / HEIGHT,
+      (x + pad) / SIZE,
+      1 - (y + pad + h) / SIZE,
+      (x + pad + w) / SIZE,
+      1 - (y + pad) / SIZE,
     ];
     x += w + pad * 2;
     shelf = Math.max(shelf, h + pad * 2);
     return cell;
   };
 
-  const blank = place(32, 32, (c, w, h) => {
-    c.fillStyle = "#ffffff";
-    c.fillRect(0, 0, w, h);
-  });
   const patterns: Record<string, Cell> = {};
   Object.entries(PATTERNS).forEach(([key, [w, h, draw]]) => {
     patterns[key] = place(w, h, draw);
   });
-  const stripes = STRIPES.map((color) =>
-    place(128, 32, (c, w, h) => {
-      c.fillStyle = "#fbf1da";
+  const blank = place(32, 32, (c, w, h) => {
+    c.fillStyle = "#ffffff";
+    c.fillRect(0, 0, w, h);
+  });
+  const goods = [
+    interior("kirana", packets),
+    interior("jars", jars),
+    interior("cloth", bolts),
+    interior("books", books),
+    interior("pots", pots),
+  ].map((draw) => place(352, 256, draw));
+  const stripes = STRIPES.map((color, k) =>
+    place(192, 96, (c, w, h) => {
+      c.fillStyle = "#cfc3a8";
       c.fillRect(0, 0, w, h);
       c.fillStyle = color;
-      for (let i = 0; i < w; i += 32) c.fillRect(i, 0, 16, h);
+      if (k === 5) c.fillRect(0, 0, w, h);
+      else for (let i = 0; i < w; i += 48) c.fillRect(i, 0, 24, h);
+      for (let i = 0; i < 9; i += 1) {
+        const fold = c.createLinearGradient((i * w) / 9, 0, ((i + 1) * w) / 9, 0);
+        fold.addColorStop(0, "rgba(0,0,0,0.20)");
+        fold.addColorStop(0.5, "rgba(255,255,255,0.10)");
+        fold.addColorStop(1, "rgba(0,0,0,0.12)");
+        c.fillStyle = fold;
+        c.fillRect((i * w) / 9, 0, w / 9 + 1, h);
+      }
+      weather(c, w, h, 1.2, color);
     })
   );
-  const shelves = [
-    ["#d85a45", "#e9b949", "#7c9a5a", "#f5ecd7"],
-    ["#3c6499", "#b0527f", "#e9b949", "#5ca7a2"],
-    ["#e08a35", "#c8473c", "#8aa64f", "#f0d34f"],
-  ].map((colors) => place(120, 96, goods(colors)));
-  const shops = SHOPS.map((entry) => place(240, 56, signBoard(...entry)));
+  const shops = SHOPS.map((entry) => place(480, 92, signBoard(...entry)));
   const names: Record<string, Cell> = {};
   Object.entries(LANDMARK_SIGNS).forEach(([id, [hindi, latin]]) => {
     names[id] = place(
-      240,
-      80,
-      wayfinding(hindi, latin, id.endsWith("lake") ? "#1f6a78" : "#6d3b2b")
+      384,
+      120,
+      wayfinding(hindi, latin, id.endsWith("lake") ? "#1e4f5c" : "#5a3325")
     );
   });
-  kiosks.forEach(({ id, label }) => {
-    names[id] = place(240, 56, (c, w, h) => {
-      c.fillStyle = PALETTE.mustard;
+  const billboards = BILLBOARDS.map(([hindi, latin, ground, lettering]) =>
+    place(480, 224, (c, w, h) => {
+      const back = c.createLinearGradient(0, 0, w, h);
+      back.addColorStop(0, ground);
+      back.addColorStop(1, "#2a1d16");
+      c.fillStyle = back;
       c.fillRect(0, 0, w, h);
-      c.strokeStyle = PALETTE.ink;
-      c.lineWidth = 6;
-      c.strokeRect(3, 3, w - 6, h - 6);
-      text(c, label.toUpperCase(), w / 2, h * 0.42, h * 0.4, LATIN, PALETTE.ink, w * 0.9);
-      text(c, "a make-believe stall", w / 2, h * 0.76, h * 0.23, LATIN, PALETTE.ink, w * 0.8);
-    });
-  });
-  const billboards = BILLBOARDS.map(([hindi, latin, ground, ink]) =>
-    place(240, 112, (c, w, h) => {
-      c.fillStyle = ground;
-      c.fillRect(0, 0, w, h);
-      c.globalAlpha = 0.18;
-      c.fillStyle = ink;
-      for (let i = 0; i < 9; i += 1) {
-        for (let j = 0; j < 7; j += 1) {
-          c.beginPath();
-          c.arc(w - i * 13 - (j % 2) * 6, h - j * 11, 5 - i * 0.5, 0, Math.PI * 2);
-          c.fill();
-        }
+      c.fillStyle = lettering;
+      c.globalAlpha = 0.12;
+      for (let i = 0; i < 5; i += 1) {
+        c.beginPath();
+        c.arc(w * 0.86, h * 0.9, 30 + i * 30, 0, 6.3);
+        c.fill();
       }
       c.globalAlpha = 1;
-      text(c, hindi, w / 2, h * 0.38, h * 0.38, HINDI, ink, w * 0.9);
-      text(c, latin, w / 2, h * 0.76, h * 0.2, LATIN, ink, w * 0.9);
+      text(c, hindi, w * 0.46, h * 0.4, h * 0.33, HINDI, lettering, w * 0.84);
+      text(c, latin, w * 0.46, h * 0.74, h * 0.15, LATIN, lettering, w * 0.84);
+      weather(c, w, h, 1, latin);
     })
   );
-  if (y + shelf > HEIGHT) throw new Error(`City atlas overflows: ${y + shelf} of ${HEIGHT}`);
+  const posters = [1, 2, 3].map((seed) =>
+    place(224, 160, (c, w, h) => {
+      const random = createSeededRandom(`posters:${seed}`);
+      c.fillStyle = "#9c8f7c";
+      c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 9; k += 1) {
+        const pw = 38 + random() * 34;
+        const ph = pw * 1.35;
+        c.save();
+        c.translate(random() * (w - 40) + 10, random() * (h - 70) + 6);
+        c.rotate((random() - 0.5) * 0.12);
+        c.fillStyle = `hsl(${random() * 65}, ${18 + random() * 34}%, ${42 + random() * 28}%)`;
+        c.fillRect(0, 0, pw, ph);
+        c.fillStyle = "rgba(20,14,10,0.6)";
+        c.fillRect(5, 6, pw - 10, ph * 0.18);
+        for (let line = 0; line < 5; line += 1) {
+          c.fillRect(6, ph * (0.4 + line * 0.11), (pw - 12) * (0.5 + random() * 0.5), 2.4);
+        }
+        c.restore();
+      }
+      weather(c, w, h, 1.6, `posters:${seed}`);
+    })
+  );
+  if (y + shelf > SIZE) throw new Error(`City atlas overflows: ${y + shelf} of ${SIZE}`);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = scale === 1 ? 4 : 1;
+  texture.anisotropy = anisotropy;
   return {
     texture,
     blank: [(blank[0] + blank[2]) / 2, (blank[1] + blank[3]) / 2],
     shops,
     billboards,
     stripes,
-    goods: shelves,
+    goods,
+    posters,
     names,
     patterns,
   };

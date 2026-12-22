@@ -98,6 +98,10 @@ export type Player = {
   vehicle: Vehicle | null;
   gesture: Gesture;
   gestureTime: number;
+  /**
+   * Drives the leg swing. Counted in walking metres: it grows by 0.75 with every step, however
+   * long the steps get at a jog or a sprint.
+   */
   stride: number;
   /** Last pose on a safe piece of road, for recovery. */
   safe: { x: number; z: number; heading: number };

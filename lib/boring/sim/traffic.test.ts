@@ -11,9 +11,11 @@ import { distanceToVehicle, footprintOverlap } from "./traffic/shape";
 import type { PedestrianApi, Player, SimContext, Vehicle } from "./types";
 import { VEHICLE_SPECS } from "./vehicle-specs";
 
-const world = new World(JSON.parse(readFileSync("public/game/maps/bhopal-v2.json", "utf8")));
+const world = new World(
+  JSON.parse(readFileSync("public/game/maps/bhopal-lakefront-v3.json", "utf8"))
+);
 const DT = 1 / 60;
-const NEW_MARKET = world.landmark("new-market").p;
+const TOWN = world.site("chai-stall").p;
 
 const createPlayer = (x: number, z: number): Player => ({
   mode: "on-foot",
@@ -81,7 +83,7 @@ const crossingRhythm = (id: string, time: number) => {
 
 test("the same seed drives the same lanes and turns", () => {
   const run = (seed: string) => {
-    const { traffic, step, ctx } = setup(...NEW_MARKET, { seed, vehicles: 34 });
+    const { traffic, step, ctx } = setup(...TOWN, { seed, vehicles: 14 });
     const log: string[] = [];
     for (let i = 0; i < 60 * 60; i += 1) {
       step();
@@ -98,17 +100,11 @@ test("the same seed drives the same lanes and turns", () => {
 });
 
 test("ten minutes across the city stay live, clear of each other and hidden at the edges", () => {
-  const { ctx, traffic, step } = setup(0, 0, { vehicles: 34, busy: crossingRhythm });
+  const { ctx, traffic, step } = setup(0, 0, { vehicles: 14, busy: crossingRhythm });
   makeGhost(ctx.player);
-  const stops = [
-    "taj-ul-masajid",
-    "new-market",
-    "db-mall",
-    "rani-kamlapati-station",
-    "chowk-bazaar",
-  ];
+  const stops = ["start", "stop-1", "stop-2", "stall-5", "overlook", "chai-stall"] as const;
   const legs = stops.slice(1).flatMap((id, i) => {
-    return world.findRoute(world.landmark(stops[i]).p, world.landmark(id).p);
+    return world.findRoute(world.site(stops[i]).roadP, world.site(id).roadP);
   });
   const tour = new Polyline(
     legs.filter((p, i) => !i || Math.hypot(p[0] - legs[i - 1][0], p[1] - legs[i - 1][1]) > 0.01)
@@ -171,14 +167,17 @@ test("ten minutes across the city stay live, clear of each other and hidden at t
   assert.ok(recovered < 15);
   assert.ok(overlapping / samples < 0.001);
   assert.equal(deepOverlaps, 0);
-  Object.keys(VEHICLE_SPECS).forEach((kind) => {
-    assert.ok((districts.get(kind)?.size ?? 0) >= 2, `${kind} was seen in two districts`);
+  Object.entries(VEHICLE_SPECS).forEach(([kind, { spawnWeight }]) => {
+    assert.ok(
+      !spawnWeight || (districts.get(kind)?.size ?? 0) >= 2,
+      `${kind} was seen in two districts`
+    );
   });
 });
 
 test("vehicles wait for a busy crossing, then carry on", () => {
   let open = false;
-  const sim = setup(...NEW_MARKET, { vehicles: 24, busy: () => !open });
+  const sim = setup(...TOWN, { vehicles: 24, busy: () => !open });
   makeGhost(sim.ctx.player);
   const isOnCrossing = (v: Vehicle) =>
     world.crossings.some(({ a, b }) => {
@@ -209,9 +208,9 @@ test("vehicles wait for a busy crossing, then carry on", () => {
 });
 
 test("a driver stops for someone in the road, then eases around them", () => {
-  const sim = setup(...NEW_MARKET);
+  const sim = setup(...TOWN);
   const { ctx } = sim;
-  const line = world.lanes.find((l) => l.path.length > 200 && l.road.width === 11)!;
+  const line = world.lanes.find((l) => l.path.length > 100 && l.road.cls === "secondary")!;
   const spot = line.path.at(line.path.length / 2);
   ctx.player.x = spot.x;
   ctx.player.z = spot.z;
@@ -236,9 +235,9 @@ test("a driver stops for someone in the road, then eases around them", () => {
 
 test("traffic gets past parked vehicles, on the narrowest roads too", () => {
   (["lane", "tertiary", "primary"] as const).forEach((cls) => {
-    const lane = world.lanes.find((l) => l.road.cls === cls && l.path.length > 100)!;
+    const lane = world.lanes.find((l) => l.road.cls === cls && l.path.length > 90)!;
     const spot = lane.path.at(lane.path.length / 2);
-    const sim = setup(...NEW_MARKET);
+    const sim = setup(...TOWN);
     makeGhost(sim.ctx.player);
     sim.ctx.player.x = spot.x;
     sim.ctx.player.z = spot.z;
@@ -267,7 +266,7 @@ test("traffic gets past parked vehicles, on the narrowest roads too", () => {
 });
 
 test("a ride can be found, pulled over, released and resumed", () => {
-  const lane = world.lanes.find((l) => l.path.length > 250 && l.road.cls === "secondary")!;
+  const lane = world.lanes.find((l) => l.path.length > 120 && l.road.cls === "secondary")!;
   const spot = lane.path.at(lane.path.length / 2);
   const sim = setup(spot.x, spot.z);
   const { ctx, traffic } = sim;
@@ -324,19 +323,19 @@ test("a summoned ride always arrives beside the caller", () => {
   const kinds = Object.keys(VEHICLE_SPECS) as Vehicle["kind"][];
   let slowest = 0;
   let farthest = 0;
-  world.data.anchors.forEach((anchor, index) => {
-    const sim = setup(...anchor.p, { vehicles: 34, seed: anchor.id, busy: crossingRhythm });
+  world.data.sites.forEach((site, index) => {
+    const sim = setup(...site.p, { vehicles: 14, seed: site.id, busy: crossingRhythm });
     sim.runUntil(() => false, 2);
     const kind = kinds[index % kinds.length];
-    const vehicle = sim.traffic.summon(...anchor.p, kind, "mission")!;
-    assert.ok(vehicle, anchor.id);
+    const vehicle = sim.traffic.summon(...site.p, kind, "mission")!;
+    assert.ok(vehicle, site.id);
     assert.equal(vehicle.kind, kind);
-    const start = Math.hypot(vehicle.x - anchor.p[0], vehicle.z - anchor.p[1]);
-    assert.ok(start > 80, `${anchor.id}: came from out of view`);
+    const start = Math.hypot(vehicle.x - site.p[0], vehicle.z - site.p[1]);
+    assert.ok(start > 80, `${site.id}: came from out of view`);
     const seconds = sim.runUntil(() => vehicle.state === "parked", 120);
-    const distance = Math.hypot(vehicle.x - anchor.p[0], vehicle.z - anchor.p[1]);
-    if (process.env.VERBOSE) console.log(anchor.id, kind, seconds.toFixed(0), distance.toFixed(1));
-    assert.ok(seconds < 120, `${anchor.id}: ${kind} arrived`);
+    const distance = Math.hypot(vehicle.x - site.p[0], vehicle.z - site.p[1]);
+    if (process.env.VERBOSE) console.log(site.id, kind, seconds.toFixed(0), distance.toFixed(1));
+    assert.ok(seconds < 120, `${site.id}: ${kind} arrived`);
     assert.equal(vehicle.reservedBy, "mission");
     assert.ok(vehicle.occupied);
     slowest = Math.max(slowest, seconds);
@@ -347,8 +346,8 @@ test("a summoned ride always arrives beside the caller", () => {
 });
 
 test("empty vehicles return to the pool only when nobody needs them", () => {
-  const sim = setup(...NEW_MARKET);
-  const { x, z, heading } = world.nearestRoad(...NEW_MARKET)!;
+  const sim = setup(...TOWN);
+  const { x, z, heading } = world.nearestRoad(...TOWN)!;
   const parked = sim.traffic.park("scooter", x, z, heading)!;
   assert.ok(parked);
   assert.equal(

@@ -12,7 +12,7 @@ import { distanceToBody, isWet } from "./vehicle-dynamics";
 import { VEHICLE_SPECS } from "./vehicle-specs";
 
 const world = new World(
-  JSON.parse(readFileSync("public/game/maps/bhopal-v2.json", "utf8")) as WorldData
+  JSON.parse(readFileSync("public/game/maps/bhopal-lakefront-v3.json", "utf8")) as WorldData
 );
 
 const vehicleAt = (

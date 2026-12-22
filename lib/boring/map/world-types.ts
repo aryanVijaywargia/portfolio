@@ -1,7 +1,9 @@
+import type { Site } from "lib/boring/contract";
+
 import type { AnchorKind, DistrictId, LandmarkKind, Point2 } from "./types";
 
 /**
- * Playable world, schema 2. Units are game metres: 1 unit is about 1 m for people and
+ * Map data. Units are game metres: 1 unit is about 1 m for people and
  * vehicles, while the city itself is compressed to 0.2 of its real size.
  * +X is east, +Z is south, Y is up. Heading 0 faces +Z and grows towards +X, so the forward
  * vector is [sin(heading), cos(heading)].
@@ -53,8 +55,19 @@ export type WorldAnchor = {
   road: string;
 };
 
-export type WorldData = {
-  schema: 2;
+/** Where a road leaves the playable area: a short stub of tarmac behind a barricade. */
+export type WorldClosure = {
+  /** Middle of the barricade. */
+  p: Point2;
+  /** Out of the playable area, along the closed road. */
+  heading: number;
+  /** Carriageway width of the closed road. */
+  width: number;
+  /** Centre line from the junction, past the barricade, to where the backdrop hides it. */
+  pts: Point2[];
+};
+
+type MapBase = {
   source: { date: string; checksum: string; attribution: string; licenseUrl: string };
   scale: number;
   bounds: { minX: number; minZ: number; maxX: number; maxZ: number };
@@ -64,6 +77,11 @@ export type WorldData = {
   waters: WorldPolygon[];
   greens: WorldPolygon[];
   landmarks: WorldLandmark[];
-  anchors: WorldAnchor[];
   districts: { id: DistrictId; name: string; accent: string; label: Point2 }[];
 };
+
+/** The whole compressed city, as the pipeline builds it. The game loads a crop of it. */
+export type CityData = MapBase & { schema: 2; anchors: WorldAnchor[] };
+
+/** The lakefront the game is played on. */
+export type WorldData = MapBase & { schema: 3; sites: Site[]; closures: WorldClosure[] };

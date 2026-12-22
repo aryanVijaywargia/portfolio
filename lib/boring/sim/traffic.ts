@@ -1,3 +1,4 @@
+import type { WorldRoad } from "lib/boring/map/world-types";
 import { angleDelta } from "lib/boring/world/geometry";
 
 import { Awareness, COMFORT, isOnFoot } from "./traffic/awareness";
@@ -12,11 +13,11 @@ import { VEHICLE_SPECS } from "./vehicle-specs";
 /** 34 for the high preset, plus parked, borrowed and summoned vehicles. */
 export const VEHICLE_POOL_SIZE = 48;
 
-/** The camera reaches about 70 m, so nothing appears or vanishes closer than this. */
+/** Nothing appears or vanishes closer than this, nor in plain view closer than `FAR_VIEW`. */
 const HIDDEN = 95;
-const SPAWN_FAR = 170;
-const DESPAWN = 190;
-const RECYCLE = 170;
+const FAR_VIEW = 170;
+const SPAWN_FAR = 210;
+const DESPAWN = 230;
 const FIRST_FILL = 26;
 /**
  * Seconds without moving before a vehicle is recovered. Out of view it goes back to the pool;
@@ -381,7 +382,7 @@ export class TrafficSystem implements TrafficApi {
   private recover(p: Pilot) {
     const { vehicle } = p;
     if (p.slot) return;
-    if (vehicle.reservedBy === null && this.playerDistance(vehicle.x, vehicle.z) > HIDDEN) {
+    if (vehicle.reservedBy === null && this.isUnseen(vehicle.x, vehicle.z)) {
       if (p.stuckFor < STUCK_TIMEOUT) return;
       this.free(p);
       this.recovered += 1;
@@ -455,7 +456,7 @@ export class TrafficSystem implements TrafficApi {
       if (m.uTurn || !m.comfortable || m === avoid) return 0;
       const deadEnd = world.roadsAt(m.to.lane.to).length === 1;
       const narrow = m.to.lane.road.cls === "lane";
-      if (kind === "bus" && (deadEnd || narrow)) return 0.001;
+      if (narrow && (deadEnd || kind === "bus")) return 0.001;
       const jammed = m.to.jammedUntil > this.ctx.time;
       if (jammed) return 0.01;
       return (Math.abs(m.angle) < 0.5 ? 1.5 : 1) * (deadEnd ? 0.2 : 1);
@@ -613,7 +614,7 @@ export class TrafficSystem implements TrafficApi {
     const missed = slot.line === p.line && !p.turning && p.route.length > 0 && slot.s < p.s - 1;
     const taken = !this.isSlotFree(slot.line, slot.s, vehicle);
     if (goal && p.summonedFor > SUMMON_RETRY && p.stuckFor > 4) {
-      if (this.playerDistance(vehicle.x, vehicle.z) > HIDDEN) {
+      if (this.isUnseen(vehicle.x, vehicle.z)) {
         const { reservedBy, kind } = vehicle;
         const again = this.slotNear(goal.x, goal.z, kind, 90) ?? slot;
         const before = { ...goal };
@@ -663,20 +664,20 @@ export class TrafficSystem implements TrafficApi {
       if (!vehicle.active || vehicle === player.vehicle) return;
       const distance = this.playerDistance(vehicle.x, vehicle.z);
       if (vehicle.control === "none") {
-        if (distance < RECYCLE) p.visited = true;
+        if (distance < DESPAWN) p.visited = true;
         if (vehicle.reservedBy !== null) return;
         if (vehicle.occupied) {
           // A driver nobody is talking to any more goes on their way.
           p.waited += elapsed;
           if (p.waited > 4) this.resume(vehicle);
-        } else if (p.visited && distance > RECYCLE) {
+        } else if (p.visited && this.isUnseen(vehicle.x, vehicle.z)) {
           this.free(p);
         }
         return;
       }
       if (vehicle.control !== "traffic") return;
       driving += 1;
-      const surplus = driving > density.vehicles && distance > HIDDEN;
+      const surplus = driving > density.vehicles && this.isUnseen(vehicle.x, vehicle.z);
       if (vehicle.reservedBy === null && (distance > DESPAWN || surplus)) {
         this.free(p);
         driving -= 1;
@@ -696,7 +697,7 @@ export class TrafficSystem implements TrafficApi {
     const along = random() < 0.5;
     const kind = this.pickKind();
     const hit = world.nearestRoad(x, z, 40);
-    if (!hit || (kind === "bus" && hit.road.cls === "lane")) return false;
+    if (!hit || this.isQuiet(hit.road)) return false;
     const line = this.network.line(`${hit.road.id}:${along ? "f" : "b"}`)!;
     const { s } = line.track.project(hit.x, hit.z);
     if (!this.canAppear(line, s, kind, near)) return false;
@@ -705,6 +706,12 @@ export class TrafficSystem implements TrafficApi {
     this.enter(p, line, s, kind);
     this.planAhead(p, 3);
     return true;
+  }
+
+  /** A lane that leads nowhere belongs to people on foot. */
+  private isQuiet({ cls, from, to }: WorldRoad) {
+    const { world } = this.ctx;
+    return cls === "lane" && [from, to].some((node) => world.roadsAt(node).length === 1);
   }
 
   private pickKind() {
@@ -718,6 +725,7 @@ export class TrafficSystem implements TrafficApi {
     if (near === HIDDEN && line.jammedUntil > this.ctx.time) return false;
     line.track.at(s, pose);
     if (this.playerDistance(pose.x, pose.z) < near) return false;
+    if (near === HIDDEN && !this.isUnseen(pose.x, pose.z)) return false;
     Object.assign(probe, pose, { kind });
     const { x, z } = probe;
     return !this.ctx.vehicles.some(
@@ -779,6 +787,14 @@ export class TrafficSystem implements TrafficApi {
     vehicle.reservedBy = null;
     vehicle.indicator = 0;
     vehicle.braking = false;
+    vehicle.stalled = false;
+  }
+
+  /** Far enough from the player, or behind something, to appear or vanish unnoticed. */
+  private isUnseen(x: number, z: number) {
+    const { player, world } = this.ctx;
+    const distance = this.playerDistance(x, z);
+    return distance > FAR_VIEW || (distance > HIDDEN && world.hides(player.x, player.z, x, z));
   }
 
   /** A free pool slot. `insist` takes one back from distant ambient traffic when all are used. */
@@ -792,7 +808,7 @@ export class TrafficSystem implements TrafficApi {
       if (vehicle.reservedBy !== null || vehicle.control === "player") return;
       if (vehicle === this.ctx.player.vehicle) return;
       const d = this.playerDistance(vehicle.x, vehicle.z);
-      if (d > distance) {
+      if (d > distance && this.isUnseen(vehicle.x, vehicle.z)) {
         distance = d;
         farthest = p;
       }

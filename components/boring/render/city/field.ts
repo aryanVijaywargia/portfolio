@@ -1,5 +1,4 @@
 import type { DistrictId, Point2 } from "lib/boring/map/types";
-import type { WorldRoad } from "lib/boring/map/world-types";
 import type { World } from "lib/boring/world/world";
 
 import { type Rgb } from "./batch";
@@ -8,18 +7,22 @@ import { type Rgb } from "./batch";
 export const BUILT = 1;
 export const WATER = 2;
 export const LANDMARK = 4;
-export const ANCHOR = 8;
+export const SITE = 8;
 export const RAIL = 16;
 export const CROSSING = 32;
 export const PROP = 64;
 export const GREEN = 128;
-export const BLOCKED = BUILT | WATER | LANDMARK | ANCHOR | RAIL | CROSSING | PROP;
+export const BLOCKED = BUILT | WATER | LANDMARK | SITE | RAIL | CROSSING | PROP;
 
 /** Furthest distance from a kerb that `edge` can report. */
 export const EDGE_LIMIT = 18;
 
 export const DISTRICTS: DistrictId[] = ["old-city", "lakefront", "shyamla-hills", "new-bhopal"];
 const REGION = 20;
+/** The raster runs this far past the playable bounds, for the backdrop. */
+export const PAD = 108;
+/** Furthest distance from a lake's edge that `shore` can report. */
+export const SHORE_LIMIT = 16;
 
 /**
  * One-metre raster of the map. Roads become a signed distance field, so the carriageway, kerbs and
@@ -35,17 +38,21 @@ export class Field {
   readonly edge: Float32Array;
   /** Distance along the nearest road. */
   readonly along: Float32Array;
-  /** Index into `world.roads`, or -1. */
+  /** Index into `world.roads`, or -1 for open ground and closed streets. */
   readonly owner: Int16Array;
   readonly flags: Uint8Array;
-  /** Height in metres of whatever could hide the player. */
+  /** Metres to the nearest lake edge: negative in the water. */
+  readonly shore: Float32Array;
+  /** Height in metres of whatever casts a shadow. */
   readonly tall: Uint8Array;
   private readonly region: Uint8Array;
   private readonly rx: number;
   private readonly rz: number;
 
   constructor(private readonly world: World) {
-    const { minX, minZ, maxX, maxZ } = world.data.bounds;
+    const { bounds } = world.data;
+    const [minX, minZ] = [bounds.minX - PAD, bounds.minZ - PAD];
+    const [maxX, maxZ] = [bounds.maxX + PAD, bounds.maxZ + PAD];
     this.minX = minX;
     this.minZ = minZ;
     this.nx = Math.ceil(maxX - minX) + 1;
@@ -57,7 +64,10 @@ export class Field {
     this.flags = new Uint8Array(size);
     this.tall = new Uint8Array(size);
     world.roads.forEach((road, index) => this.addRoad(road, index));
+    world.data.closures.forEach((stub) => this.addRoad(stub, -1));
+    this.shore = new Float32Array(size).fill(SHORE_LIMIT);
     this.addFlags();
+    this.addShore();
 
     this.rx = Math.ceil((maxX - minX) / REGION) + 1;
     this.rz = Math.ceil((maxZ - minZ) / REGION) + 1;
@@ -79,6 +89,11 @@ export class Field {
   edgeAt(x: number, z: number) {
     const cell = this.cell(x, z);
     return cell < 0 ? EDGE_LIMIT : this.edge[cell];
+  }
+
+  shoreAt(x: number, z: number) {
+    const cell = this.cell(x, z);
+    return cell < 0 ? SHORE_LIMIT : this.shore[cell];
   }
 
   flagsAt(x: number, z: number) {
@@ -137,7 +152,7 @@ export class Field {
     return out;
   }
 
-  private addRoad(road: WorldRoad, index: number) {
+  private addRoad(road: { pts: Point2[]; width: number }, index: number) {
     const half = road.width / 2;
     const reach = half + EDGE_LIMIT;
     let start = 0;
@@ -171,6 +186,35 @@ export class Field {
     }
   }
 
+  private addShore() {
+    const reach = SHORE_LIMIT;
+    this.world.data.waters.forEach(({ pts }) => {
+      pts.forEach((p, k) => {
+        const [ax, az] = pts[(k + pts.length - 1) % pts.length];
+        const dx = p[0] - ax;
+        const dz = p[1] - az;
+        const square = dx * dx + dz * dz || 1e-9;
+        const i0 = Math.max(0, Math.floor(Math.min(ax, p[0]) - reach - this.minX));
+        const i1 = Math.min(this.nx - 1, Math.ceil(Math.max(ax, p[0]) + reach - this.minX));
+        const j0 = Math.max(0, Math.floor(Math.min(az, p[1]) - reach - this.minZ));
+        const j1 = Math.min(this.nz - 1, Math.ceil(Math.max(az, p[1]) + reach - this.minZ));
+        for (let j = j0; j <= j1; j += 1) {
+          for (let i = i0; i <= i1; i += 1) {
+            const px = i + this.minX - ax;
+            const pz = j + this.minZ - az;
+            const t = Math.max(0, Math.min(1, (px * dx + pz * dz) / square));
+            const cell = j * this.nx + i;
+            const gap = Math.hypot(px - dx * t, pz - dz * t);
+            if (gap < this.shore[cell]) this.shore[cell] = gap;
+          }
+        }
+      });
+    });
+    for (let i = 0; i < this.shore.length; i += 1) {
+      if (this.flags[i] & WATER) this.shore[i] *= -1;
+    }
+  }
+
   private addFlags() {
     const { world } = this;
     world.data.waters.forEach(({ pts }) => this.fillPolygon(pts, WATER));
@@ -178,7 +222,9 @@ export class Field {
     world.data.landmarks.forEach(({ p, radius }) => {
       if (radius) this.mark(p[0], p[1], radius + 0.5, LANDMARK, 9);
     });
-    world.data.anchors.forEach(({ p }) => this.mark(p[0], p[1], 5, ANCHOR));
+    world.data.sites.forEach(({ id, p }) =>
+      this.mark(p[0], p[1], id === "overlook" ? 9 : id.startsWith("handoff") ? 1.5 : 2.6, SITE)
+    );
     world.data.rails.forEach((rail) => {
       for (let i = 1; i < rail.length; i += 1) {
         const [ax, az] = rail[i - 1];

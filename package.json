@@ -16,7 +16,7 @@
     "supabase:push": "supabase db push",
     "game:map:fetch": "tsx scripts/boring/map/fetch.ts",
     "game:map:build": "tsx scripts/boring/map/build.ts",
-    "test:game": "tsx --test lib/boring/**/*.test.ts scripts/boring/**/*.test.ts",
+    "test:game": "tsx --tsconfig tsconfig.boring.json --test \"{lib,components,content,scripts}/boring/**/*.test.ts\"",
     "typecheck:game": "tsc --project tsconfig.boring.json --pretty false"
   },
   "engines": {

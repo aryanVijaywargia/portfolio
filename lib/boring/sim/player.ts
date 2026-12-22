@@ -2,12 +2,23 @@ import { angleDelta } from "lib/boring/world/geometry";
 import { SIDEWALK_WIDTH, type Pose, type World } from "lib/boring/world/world";
 
 import { findSafeExit, type ExitPose } from "./safe-exit";
-import type { Player, PlayerMode, SimContext, SimInput, Vehicle } from "./types";
+import type { Pedestrian, Player, PlayerMode, SimContext, SimInput, Vehicle } from "./types";
 import { applyControls, approach, bodyFits, BodySweeper, distanceToBody, isWet, pathToPerson, resolveVehicles, yawRate, type Obstacles, type VehicleBody } from "./vehicle-dynamics";
 import { VEHICLE_SPECS, type VehicleSpec } from "./vehicle-specs";
 
-export const WALK_SPEED = 2.2;
-export const RUN_SPEED = 5.5;
+export const WALK_SPEED = 2;
+export const JOG_SPEED = 5.5;
+export const SPRINT_SPEED = 9;
+/** Below this much stick the player walks. */
+const WALK_STICK = 0.5;
+/** `stride` counts walking metres, so that one step is this much of it at any speed. */
+const WALK_STEP = 0.75;
+const DEAD_STICK = 0.08;
+const ACCELERATION = 30;
+const STOPPING = 40;
+/** Fastest turn towards the way of travel, rad/s, and how sharply it eases in at the end. */
+const TURN_SPEED = 14;
+const TURN_EASE = 18;
 export const PLAYER_RADIUS = 0.35;
 export const BOARD_SECONDS = 0.5;
 export const BOARD_REACH = 3.2;
@@ -16,7 +27,6 @@ export const RECOVER_SECONDS = 0.8;
 const RECOVER_MOVE_AT = 0.4;
 const GESTURE_SECONDS = 1.6;
 const PERSON_GAP = 0.6;
-const CAPTION_SECONDS = 5;
 const STOP_GAP = 1.1;
 
 const NO_INPUT: SimInput = {
@@ -42,6 +52,12 @@ export const createPlayer = (x: number, z: number, heading: number): Player => (
   stride: 0,
   safe: { x, z, heading },
 });
+
+/** Metres per step at a speed: 0.75 walking, 1.5 jogging, 2.3 sprinting. */
+export const stepLength = (speed: number) =>
+  speed < JOG_SPEED
+    ? 0.75 + 0.75 * Math.max(0, (speed - WALK_SPEED) / (JOG_SPEED - WALK_SPEED))
+    : 1.5 + 0.8 * Math.min(1, (speed - JOG_SPEED) / (SPRINT_SPEED - JOG_SPEED));
 
 /** World direction for a stick position, relative to where the camera looks. */
 export const cameraRelative = (moveX: number, moveY: number, yaw: number) => {
@@ -81,7 +97,7 @@ export class PlayerSystem {
   private from = { x: 0, z: 0, heading: 0 };
   private sinceSafe = 0;
   private sinceContact = Infinity;
-  private sinceCaption = Infinity;
+  private held = false;
   private readonly body: VehicleBody = { x: 0, z: 0, heading: 0, speed: 0, slip: 0, steer: 0 };
   private readonly near: Obstacles = { vehicles: [], pedestrians: [] };
   private readonly sweeper: BodySweeper;
@@ -93,9 +109,9 @@ export class PlayerSystem {
     if (start) ctx.player.safe = start;
   }
 
-  step(dt: number, input: SimInput) {
+  step(dt: number, wanted: SimInput) {
     const { player } = this.ctx;
-    this.sinceCaption += dt;
+    const input = this.held ? NO_INPUT : wanted;
     this.sinceContact += dt;
     this.advanceGesture(dt);
     if (input.recover) this.recoverAsked = true;
@@ -109,6 +125,7 @@ export class PlayerSystem {
         break;
       case "driving":
         if (this.recoverAsked) this.beginRecovery();
+        else if (this.held) this.brakeStep(dt);
         else this.driveStep(dt, input);
         break;
       case "entering-vehicle":
@@ -135,7 +152,13 @@ export class PlayerSystem {
     let nearest = Infinity;
     vehicles.forEach((vehicle) => {
       if (!vehicle.active || vehicle.control !== "none") return;
-      if (vehicle.occupied || !vehicle.consented || Math.abs(vehicle.speed) > 0.5) return;
+      if (
+        vehicle.occupied ||
+        !vehicle.consented ||
+        vehicle.stalled ||
+        Math.abs(vehicle.speed) > 0.5
+      )
+        return;
       const spec = VEHICLE_SPECS[vehicle.kind];
       const distance =
         distanceToBody(player.x, player.z, vehicle, spec) + Math.max(0.45, spec.width / 2);
@@ -159,6 +182,39 @@ export class PlayerSystem {
       this.lockedFrom = null;
       this.setMode(back);
     }
+  }
+
+  /** For jobs: the player stops, on foot or in a vehicle, and stays there until released. */
+  hold(on: boolean) {
+    this.held = on;
+  }
+
+  /** For jobs: cuts to a pose at once, at the wheel when a vehicle is given. */
+  place(pose: Pose, vehicle: Vehicle | null) {
+    const { player } = this.ctx;
+    const left = player.vehicle;
+    if (left && left !== vehicle) {
+      Object.assign(left, { control: "none", occupied: false, state: "parked" });
+      Object.assign(left, { speed: 0, steer: 0, braking: false });
+    }
+    Object.assign(player, { x: pose.x, z: pose.z, heading: pose.heading, speed: 0, vehicle });
+    this.velocityX = 0;
+    this.velocityZ = 0;
+    this.leaving = false;
+    this.recoverAsked = false;
+    this.exit = null;
+    if (vehicle) {
+      Object.assign(vehicle, { control: "player", occupied: true, indicator: 0 });
+      player.safe = { ...pose };
+      this.returnToSafePose();
+    } else {
+      const free = this.ctx.world.resolveCircle(pose.x, pose.z, PLAYER_RADIUS);
+      player.x = free.x;
+      player.z = free.z;
+    }
+    const mode = vehicle ? "driving" : "on-foot";
+    if (player.mode === "input-locked") this.lockedFrom = mode;
+    else if (player.mode !== mode) this.setMode(mode);
   }
 
   /** Takes effect on the next step in which the player is walking or driving. */
@@ -206,26 +262,25 @@ export class PlayerSystem {
 
   private walk(dt: number, input: SimInput) {
     const { player } = this.ctx;
+    const stick = Math.min(1, Math.hypot(input.moveX, input.moveY));
+    const moving = stick > DEAD_STICK;
     const direction = cameraRelative(input.moveX, input.moveY, input.cameraYaw);
-    const pace = input.run ? RUN_SPEED : WALK_SPEED;
-    const wantX = direction.x * pace;
-    const wantZ = direction.z * pace;
-    const gapX = wantX - this.velocityX;
-    const gapZ = wantZ - this.velocityZ;
+    const facing = moving ? Math.atan2(direction.x, direction.z) : player.heading;
+    let pace = 0;
+    if (moving) pace = stick < WALK_STICK ? WALK_SPEED : input.run ? SPRINT_SPEED : JOG_SPEED;
+    const gapX = Math.sin(facing) * pace - this.velocityX;
+    const gapZ = Math.cos(facing) * pace - this.velocityZ;
     const gap = Math.hypot(gapX, gapZ);
-    const moving = Math.hypot(wantX, wantZ) > 0.05;
-    const change = Math.min(gap, (moving ? 16 : 22) * dt);
+    const change = Math.min(gap, (moving ? ACCELERATION : STOPPING) * dt);
     if (gap > 1e-6) {
       this.velocityX += (gapX / gap) * change;
       this.velocityZ += (gapZ / gap) * change;
     }
     this.moveOnFoot(dt);
-    if (moving) {
-      const facing = Math.atan2(wantX, wantZ);
-      player.heading += angleDelta(player.heading, facing) * (1 - Math.exp(-11 * dt));
-    }
+    const turn = angleDelta(player.heading, facing) * (1 - Math.exp(-TURN_EASE * dt));
+    player.heading += Math.max(-TURN_SPEED * dt, Math.min(TURN_SPEED * dt, turn));
     player.speed = Math.hypot(this.velocityX, this.velocityZ);
-    player.stride += player.speed * dt;
+    player.stride += (player.speed * dt * WALK_STEP) / stepLength(player.speed);
   }
 
   private moveOnFoot(dt: number) {
@@ -234,7 +289,8 @@ export class PlayerSystem {
     const startZ = player.z;
     const at = { x: startX + this.velocityX * dt, z: startZ + this.velocityZ * dt };
     this.gather(startX, startZ, 8, null);
-    this.near.pedestrians.forEach((person) => {
+    this.passPeople(at, dt);
+    const keepApart = (person: Pedestrian) => {
       const dx = at.x - person.x;
       const dz = at.z - person.z;
       const gap = Math.hypot(dx, dz);
@@ -243,10 +299,18 @@ export class PlayerSystem {
       if (gap >= keep || gap < 1e-6) return;
       at.x = person.x + (dx / gap) * keep;
       at.z = person.z + (dz / gap) * keep;
-    });
+    };
+    // Twice, because leaving one person can lead into the next.
+    this.near.pedestrians.forEach(keepApart);
+    this.near.pedestrians.forEach(keepApart);
     resolveVehicles(at, PLAYER_RADIUS, this.near.vehicles, VEHICLE_SPECS);
     const free = world.resolveCircle(at.x, at.z, PLAYER_RADIUS);
-    if (isWet(world, free.x, free.z)) {
+    // Squeezed between two walls, one can throw the player into the other: stay put instead.
+    const thrown =
+      Math.hypot(free.x - startX, free.z - startZ) >
+        Math.hypot(this.velocityX, this.velocityZ) * dt + 0.1 &&
+      world.isClear(startX, startZ, 0.02);
+    if (thrown || isWet(world, free.x, free.z)) {
       this.velocityX = 0;
       this.velocityZ = 0;
       return;
@@ -260,6 +324,25 @@ export class PlayerSystem {
     const scale = done > speed ? speed / done : 1;
     this.velocityX = doneX * scale;
     this.velocityZ = doneZ * scale;
+  }
+
+  /** Veers a little to run past someone instead of stopping against them. */
+  private passPeople(at: { x: number; z: number }, dt: number) {
+    const speed = Math.hypot(this.velocityX, this.velocityZ);
+    if (speed < 1) return;
+    const sin = this.velocityX / speed;
+    const cos = this.velocityZ / speed;
+    this.near.pedestrians.forEach((person) => {
+      const dx = person.x - at.x;
+      const dz = person.z - at.z;
+      const ahead = dx * sin + dz * cos;
+      const left = dx * cos - dz * sin;
+      const short = PERSON_GAP + 0.1 - Math.abs(left);
+      if (ahead < 0 || ahead > 0.6 + speed * 0.3 || short <= 0) return;
+      const shift = Math.min(short, speed * 0.45 * dt) * (left < 0 ? 1 : -1);
+      at.x += cos * shift;
+      at.z -= sin * shift;
+    });
   }
 
   // Boarding and leaving
@@ -349,7 +432,9 @@ export class PlayerSystem {
     body.speed = vehicle.speed;
     if (input.interact) this.leaving = !this.leaving;
 
-    const throttle = this.leaving ? -Math.sign(body.speed) : input.moveY;
+    let throttle = this.leaving ? -Math.sign(body.speed) : input.moveY;
+    // A dead engine still has brakes.
+    if (vehicle.stalled && throttle * body.speed >= 0) throttle = 0;
     const slowing = input.handbrake || throttle * body.speed < 0;
     const offRoad = !world.onRoad(body.x, body.z, 0.5);
     applyControls(
@@ -401,10 +486,6 @@ export class PlayerSystem {
     const allowed = safe < 0.3 ? 0 : safe;
     if (speed <= allowed) return false;
     body.speed = direction * approach(speed, allowed, spec.braking * 2.5 * dt);
-    if (speed > 2 && this.sinceCaption > CAPTION_SECONDS) {
-      this.sinceCaption = 0;
-      this.ctx.emit({ type: "caption", text: "Slowing down to let someone pass." });
-    }
     return true;
   }
 
@@ -509,10 +590,14 @@ export class PlayerSystem {
   private idleStep(dt: number) {
     const { player } = this.ctx;
     if (this.lockedFrom === "driving") {
-      const vehicle = player.vehicle!;
-      this.driveStep(dt, { ...NO_INPUT, moveY: -Math.sign(vehicle.speed) });
+      this.brakeStep(dt);
     } else if (this.lockedFrom === "on-foot" || this.lockedFrom === "requesting-ride") {
       this.walk(dt, NO_INPUT);
     }
+  }
+
+  private brakeStep(dt: number) {
+    const { speed } = this.ctx.player.vehicle!;
+    this.driveStep(dt, { ...NO_INPUT, moveY: -Math.sign(speed) });
   }
 }

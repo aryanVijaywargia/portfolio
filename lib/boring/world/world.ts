@@ -1,5 +1,6 @@
+import type { Site, SiteId, Vec3 } from "lib/boring/contract";
 import type { DistrictId, Point2 } from "lib/boring/map/types";
-import type { WorldAnchor, WorldData, WorldLandmark, WorldRoad } from "lib/boring/map/world-types";
+import type { WorldClosure, WorldData, WorldLandmark, WorldRoad } from "lib/boring/map/world-types";
 
 import { layoutBuildings, type Building } from "./buildings";
 import { closestOnSegment, inPolygon, Polyline, SegmentGrid } from "./geometry";
@@ -49,6 +50,56 @@ export type CircleHit = { x: number; z: number; hit: boolean; nx: number; nz: nu
 const SPEED_LIMITS = { primary: 15, secondary: 13, tertiary: 11, lane: 7 };
 export const SIDEWALK_WIDTH = 3;
 
+type Box = { x: number; z: number; heading: number; width: number; depth: number; height: number };
+
+/** Landmark bodies, as boxes on the landmark's centre and heading. */
+export const LANDMARK_SOLIDS: Record<string, { width: number; depth: number; height: number }> = {
+  "gohar-mahal": { width: 22, depth: 18, height: 9 },
+  "moti-masjid": { width: 20, depth: 20, height: 12 },
+};
+
+/** Counters stand on these sites, so people walk round them. */
+const isStall = (id: SiteId) => id === "chai-stall" || id.startsWith("stall-");
+const STALL_RADIUS = 0.9;
+
+/** Fraction of the segment at which it enters the box grown by `pad`, or 1 when it misses. */
+const segmentIntoBox = (from: Vec3, to: Vec3, box: Box, pad: number) => {
+  const sin = Math.sin(box.heading);
+  const cos = Math.cos(box.heading);
+  const dx = from[0] - box.x;
+  const dz = from[2] - box.z;
+  const rx = to[0] - from[0];
+  const rz = to[2] - from[2];
+  let enter = 0;
+  let leave = 1;
+  const slab = (start: number, change: number, low: number, high: number) => {
+    if (Math.abs(change) < 1e-9) {
+      if (start <= low || start >= high) leave = -1;
+      return;
+    }
+    const a = (low - start) / change;
+    const b = (high - start) / change;
+    enter = Math.max(enter, Math.min(a, b));
+    leave = Math.min(leave, Math.max(a, b));
+  };
+  const halfU = box.width / 2 + pad;
+  const halfV = box.depth / 2 + pad;
+  slab(dx * cos - dz * sin, rx * cos - rz * sin, -halfU, halfU);
+  slab(dx * sin + dz * cos, rx * sin + rz * cos, -halfV, halfV);
+  slab(from[1], to[1] - from[1], -1, box.height + pad);
+  return enter < leave ? enter : 1;
+};
+
+/** The barricade across a closed road, kerb to kerb. */
+export const closureEnds = ({ p, heading, width }: WorldClosure): [Point2, Point2] => {
+  const x = (Math.cos(heading) * width) / 2;
+  const z = (-Math.sin(heading) * width) / 2;
+  return [
+    [p[0] - x, p[1] - z],
+    [p[0] + x, p[1] + z],
+  ];
+};
+
 /** Runtime queries over the committed map. Pure data: no Three.js and no React. */
 export class World {
   readonly data: WorldData;
@@ -63,7 +114,10 @@ export class World {
   private readonly laneById = new Map<string, Lane>();
   private readonly roadGrid = new SegmentGrid<WorldRoad>(24);
   private readonly wallGrid = new SegmentGrid<null>(16);
+  private readonly barrierGrid = new SegmentGrid<null>(16);
   private readonly buildingGrid = new Map<string, Building[]>();
+  private readonly landmarkSolids: Box[];
+  private readonly stalls: Site[];
   private readonly waterBounds: { minX: number; minZ: number; maxX: number; maxZ: number }[];
 
   constructor(data: WorldData) {
@@ -88,6 +142,11 @@ export class World {
     this.buildLanes();
     this.buildCrossings();
     this.buildWalls();
+    data.closures.forEach((closure) => this.barrierGrid.insert(...closureEnds(closure), null));
+    this.stalls = data.sites.filter(({ id }) => isStall(id));
+    this.landmarkSolids = data.landmarks.flatMap(({ id, p, heading }) =>
+      LANDMARK_SOLIDS[id] ? [{ x: p[0], z: p[1], heading, ...LANDMARK_SOLIDS[id] }] : []
+    );
     this.buildings = layoutBuildings(this);
     this.buildings.forEach((building) => {
       const reach = Math.hypot(building.width, building.depth) / 2;
@@ -128,10 +187,10 @@ export class World {
     return this.lanesFrom.get(node) ?? [];
   }
 
-  anchor(id: string): WorldAnchor {
-    const anchor = this.data.anchors.find((entry) => entry.id === id);
-    if (!anchor) throw new Error(`Unknown world anchor "${id}"`);
-    return anchor;
+  site(id: SiteId): Site {
+    const site = this.data.sites.find((entry) => entry.id === id);
+    if (!site) throw new Error(`Unknown site "${id}"`);
+    return site;
   }
 
   landmark(id: string): WorldLandmark {
@@ -161,7 +220,7 @@ export class World {
   }
 
   districtAt(x: number, z: number): DistrictId {
-    return this.nearestRoad(x, z, 400)?.road.district ?? "new-bhopal";
+    return this.nearestRoad(x, z, 400)?.road.district ?? "lakefront";
   }
 
   /** Free for a circle of radius `r`: dry, in bounds and outside every solid. */
@@ -175,7 +234,38 @@ export class World {
   }
 
   /**
-   * Pushes a circle out of buildings, landmark grounds, lake edges and the map boundary.
+   * How much of the way from one point to another is clear of buildings and landmarks: 1 is all
+   * of it, 0 means the start is already inside one. Railings and shorelines never block it.
+   */
+  raycast(from: Vec3, to: Vec3, pad = 0) {
+    let clear = 1;
+    const test = (box: Box) => {
+      clear = Math.min(clear, segmentIntoBox(from, to, box, pad));
+    };
+    const dx = to[0] - from[0];
+    const dz = to[2] - from[2];
+    const length = Math.hypot(dx, dz);
+    const parts = Math.max(1, Math.ceil(length / 20));
+    // Outwards from the start, so that the first part with a hit has the nearest one.
+    for (let i = 0; i < parts && clear === 1; i += 1) {
+      const t = (i + 0.5) / parts;
+      const reach = length / parts / 2 + pad;
+      this.cellsAround(from[0] + dx * t, from[2] + dz * t, reach).forEach((key) =>
+        this.buildingGrid.get(key)?.forEach(test)
+      );
+    }
+    this.landmarkSolids.forEach(test);
+    return clear;
+  }
+
+  /** True when a building or landmark stands between two people. */
+  hides(ax: number, az: number, bx: number, bz: number) {
+    return this.raycast([ax, 1.6, az], [bx, 1.6, bz]) < 1;
+  }
+
+  /**
+   * Pushes a circle out of buildings, landmark grounds, stalls, lake edges, barricades and the map
+   * boundary.
    * Move at most `r` between calls and nothing can be tunnelled through.
    */
   resolveCircle(x: number, z: number, r: number): CircleHit {
@@ -223,21 +313,24 @@ export class World {
           push(nu * cos + nv * sin, -nu * sin + nv * cos, depth);
         });
       });
-      this.data.landmarks.forEach((landmark) => {
-        const reach = landmark.radius + r;
-        if (!landmark.radius) return;
-        const dx = out.x - landmark.p[0];
-        const dz = out.z - landmark.p[1];
+      const leaveCircle = ([cx, cz]: Point2, radius: number) => {
+        const dx = out.x - cx;
+        const dz = out.z - cz;
         const gap = Math.hypot(dx, dz);
-        if (gap < reach) push(gap ? dx / gap : 1, gap ? dz / gap : 0, reach - gap);
-      });
-      this.wallGrid.visit(out.x, out.z, r, (ax, az, bx, bz) => {
+        const depth = radius + r - gap;
+        if (depth > 0) push(gap ? dx / gap : 1, gap ? dz / gap : 0, depth);
+      };
+      this.data.landmarks.forEach(({ p, radius }) => radius && leaveCircle(p, radius));
+      this.stalls.forEach(({ p }) => leaveCircle(p, STALL_RADIUS));
+      const leaveWall = (ax: number, az: number, bx: number, bz: number) => {
         const near = closestOnSegment(out.x, out.z, ax, az, bx, bz);
         const dx = out.x - near.x;
         const dz = out.z - near.z;
         const gap = Math.hypot(dx, dz);
         if (gap < r && gap > 1e-6) push(dx / gap, dz / gap, r - gap);
-      });
+      };
+      this.wallGrid.visit(out.x, out.z, r, leaveWall);
+      this.barrierGrid.visit(out.x, out.z, r, leaveWall);
     }
     const { minX, minZ, maxX, maxZ } = this.data.bounds;
     if (out.x < minX + r) push(1, 0, minX + r - out.x);

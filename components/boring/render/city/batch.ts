@@ -37,12 +37,39 @@ export const shade = (tint: Tint, factor: number): Rgb => {
 export const ALONG = 32;
 
 type Options = {
-  /** Outline thickness in metres; 0 for none. */
-  ink?: number;
   yaw?: number;
   /** Colour of the upward face, when it differs. */
   top?: Tint;
 };
+
+/** Roughness, metalness, glow and how much weather clings to it, each 0 to 1. */
+export type Finish = readonly [number, number, number, number];
+type FinishName = "wall" | "clean" | "cloth" | "paint" | "steel" | "glass" | "lit" | "lamp";
+export const FINISH: Record<FinishName, Finish> = {
+  wall: [0.92, 0, 0, 1],
+  clean: [0.8, 0, 0, 0.25],
+  cloth: [0.95, 0, 0, 0.3],
+  paint: [0.45, 0, 0, 0.5],
+  steel: [0.38, 0.75, 0, 0.6],
+  glass: [0.07, 0, 0, 0],
+  /** Shop interiors with a lamp on. */
+  lit: [0.9, 0, 0.3, 0],
+  lamp: [0.5, 0, 1, 0],
+};
+
+/** A window, door or shopfront in a wall: `u` is its middle, `y` its foot, `deep` its recess. */
+export type Hole = { u: number; y: number; w: number; h: number; deep: number };
+
+/**
+ * How a piece is used. "hull" and "skin" are drawn at any distance, "ledge" and "detail" only
+ * nearby; "hull" and "ledge" cast shadows. The order is the order in the index buffer, so that
+ * shadows, the far view and the near view are each one unbroken run of it.
+ */
+export type Part = "ledge" | "hull" | "skin" | "detail";
+const PARTS: Part[] = ["ledge", "hull", "skin", "detail"];
+
+/** Runs of the index buffer, as [start, count]. */
+export type Runs = { shadow: [number, number]; far: [number, number] };
 
 const icosphere = (detail: number) => {
   const source = new THREE.IcosahedronGeometry(1, detail).getAttribute("position").array;
@@ -64,16 +91,17 @@ const icosphere = (detail: number) => {
 const SPHERES = [icosphere(0), icosphere(1)];
 
 /**
- * Appends primitives straight into typed arrays, with their ink hulls, so that a whole city block
- * is one fill mesh and one hull mesh. Much faster than merging Three.js geometries.
+ * Appends primitives straight into typed arrays, so that a whole city block is one mesh. Much
+ * faster than merging Three.js geometries.
  *
  * Coordinates are local to the current frame: +X is to the right when looking at the front, +Z
  * comes out of the front, `y` is the bottom of a shape.
  */
 export class Batch {
   vertices = 0;
-  /** Set false to skip hulls, whatever the shapes ask for. */
-  inked = true;
+  /** Applies to everything drawn until it is set again. */
+  finish: Finish = FINISH.wall;
+  private part: Part = "hull";
   private readonly blank: readonly [number, number];
   private position = new Float32Array(3 * 2048);
   private normal = new Int8Array(4 * 2048);
@@ -81,10 +109,9 @@ export class Batch {
   private uv = new Uint16Array(2 * 2048);
   private index = new Uint32Array(3 * 2048);
   private indices = 0;
-  private hull = new Float32Array(3 * 1024);
-  private hullVertices = 0;
-  private hullIndex = new Uint32Array(3 * 1024);
-  private hullIndices = 0;
+  /** What each triangle is for, as a place in `PARTS`. */
+  private parts = new Uint8Array(2048);
+  private surface = new Uint8Array(4 * 2048);
   private ox = 0;
   private oy = 0;
   private oz = 0;
@@ -108,6 +135,14 @@ export class Batch {
     this.sin = Math.sin(yaw);
     this.cos = Math.cos(yaw);
     return this;
+  }
+
+  /** Everything `draw` adds is used as `part`. */
+  as(part: Part, draw: () => void) {
+    const { part: before } = this;
+    this.part = part;
+    draw();
+    this.part = before;
   }
 
   /** Runs `draw` in a frame nested in the current one. */
@@ -135,6 +170,7 @@ export class Batch {
       this.normal = grow(this.normal);
       this.color = grow(this.color);
       this.uv = grow(this.uv);
+      this.surface = grow(this.surface);
     }
     const { sin, cos } = this;
     this.position[i * 3] = this.ox + x * cos + z * sin;
@@ -146,14 +182,20 @@ export class Batch {
     this.color[i * 4] = c[0];
     this.color[i * 4 + 1] = c[1];
     this.color[i * 4 + 2] = c[2];
+    this.color[i * 4 + 3] = 255;
     this.uv[i * 2] = this.atlasBlank ? u * 65535 : u;
     this.uv[i * 2 + 1] = this.atlasBlank ? v * 65535 : v * ALONG;
+    for (let k = 0; k < 4; k += 1) this.surface[i * 4 + k] = this.finish[k] * 255;
     this.vertices = i + 1;
     return i;
   }
 
   tri(a: number, b: number, c: number) {
-    if (this.indices + 3 > this.index.length) this.index = grow(this.index);
+    if (this.indices + 3 > this.index.length) {
+      this.index = grow(this.index);
+      this.parts = grow(this.parts);
+    }
+    this.parts[this.indices / 3] = PARTS.indexOf(this.part);
     this.index[this.indices] = a;
     this.index[this.indices + 1] = b;
     this.index[this.indices + 2] = c;
@@ -221,7 +263,7 @@ export class Batch {
     this.quad([ax, y, az], [bx, y, bz], [bx, y + h, bz], [ax, y + h, az], tint, cell);
   }
 
-  /** Sloping cloth or sheet, high at the back, with a hanging front edge and an ink rim. */
+  /** Sloping cloth or sheet, high at the back, with a hanging front edge. */
   awning(
     x: number,
     y: number,
@@ -244,12 +286,7 @@ export class Batch {
       shade(tint, 0.72),
       cell
     );
-    this.inkSheet(
-      [l - 0.06, low - 0.05, z + d + 0.07],
-      [r + 0.06, low - 0.05, z + d + 0.07],
-      [r + 0.06, y - 0.05, z],
-      [l - 0.06, y - 0.05, z]
-    );
+    this.quad([r, low, z + d], [l, low, z + d], [l, y, z], [r, y, z], shade(tint, 0.5), cell);
   }
 
   /** Upright box, optionally tapering to `w2` by `d2`: also hips, gables and pyramids. */
@@ -261,12 +298,12 @@ export class Batch {
     d: number,
     h: number,
     tint: Tint,
-    { ink = 0.05, yaw = 0, top }: Options = {},
+    { yaw = 0, top }: Options = {},
     w2 = w,
     d2 = d
   ) {
     if (yaw) {
-      this.within(x, y, z, yaw, () => this.block(0, 0, 0, w, d, h, tint, { ink, top }, w2, d2));
+      this.within(x, y, z, yaw, () => this.block(0, 0, 0, w, d, h, tint, { top }, w2, d2));
       return;
     }
     const color = rgb(tint);
@@ -290,49 +327,83 @@ export class Batch {
       this.tri(i, i + 2, i + 3);
     }
     if (w2 > 0.01 && d2 > 0.01) this.mat(x, y + h, z, w2, d2, top ?? tint);
-    if (ink > 0 && this.inked) this.inkBlock(x, y, z, w, d, h, w2, d2, ink);
+    if (this.oy + y > 0.7) {
+      this.quad(
+        [x - w / 2, y, z - d / 2],
+        [x + w / 2, y, z - d / 2],
+        [x + w / 2, y, z + d / 2],
+        [x - w / 2, y, z + d / 2],
+        shade(tint, 0.8)
+      );
+    }
   }
 
-  /** Four walls to `h + lip` with a sunken roof at `h`: the shape of a flat-roofed building. */
-  shell(
+  /**
+   * Front wall `w` wide from `y0` to `y1`, standing at `out`, with real openings. The caller draws
+   * what fills them, `deep` metres further in. Openings must not overlap across the wall.
+   */
+  facade(
     w: number,
-    d: number,
-    h: number,
-    lip: number,
-    walls: Tint,
-    rim: Tint,
-    roof: Tint,
-    ink: number,
-    screed?: Cell
+    out: number,
+    y0: number,
+    y1: number,
+    tint: Tint,
+    holes: readonly Hole[],
+    reveal: Tint = shade(tint, 0.86)
   ) {
-    const t = 0.28;
+    // Neighbouring pieces overlap by a hair, so no light leaks through the seams.
+    const o = 0.004;
+    let left = -w / 2;
+    [...holes]
+      .sort((a, b) => a.u - b.u)
+      .forEach((hole) => {
+        const l = hole.u - hole.w / 2;
+        const r = hole.u + hole.w / 2;
+        const top = hole.y + hole.h;
+        const back = out - hole.deep;
+        if (l > left) this.wall(left, l + o, y0, y1, out, tint);
+        if (hole.y > y0) this.wall(l, r, y0, hole.y + o, out, tint);
+        if (top < y1) this.wall(l, r, top - o, y1, out, tint);
+        this.as(hole.deep > 0.5 ? "skin" : "detail", () => {
+          const y = hole.y;
+          this.quad([l, y, out], [l, y, back], [l, top, back], [l, top, out], reveal);
+          this.quad([r, y, back], [r, y, out], [r, top, out], [r, top, back], reveal);
+          this.quad([l, top, out], [l, top, back], [r, top, back], [r, top, out], reveal);
+          this.quad([l, y, out], [r, y, out], [r, y, back], [l, y, back], reveal);
+        });
+        left = r - o;
+      });
+    if (left < w / 2) this.wall(left, w / 2, y0, y1, out, tint);
+  }
+
+  private wall(l: number, r: number, y0: number, y1: number, z: number, tint: Tint) {
+    this.quad([l, y0, z], [r, y0, z], [r, y1, z], [l, y1, z], tint);
+  }
+
+  /** Flat roof at `h` behind a parapet `lip` high. The outside is left to the walls. */
+  roof(w: number, d: number, h: number, lip: number, walls: Tint, rim: Tint, screed: Tint) {
+    const t = 0.22;
     const top = h + lip;
     const inner = shade(walls, 0.8);
     for (let face = 0; face < 4; face += 1) {
-      const across = face % 2 ? d : w;
+      const half = (face % 2 ? d : w) / 2;
       const out = (face % 2 ? w : d) / 2;
-      this.panel(face, 0, 0, out, across, top, walls);
       this.within(0, 0, 0, (face * Math.PI) / 2, () => {
-        const half = across / 2;
-        this.quad(
-          [-half, top, out],
-          [half, top, out],
-          [half - t, top, out - t],
-          [-half + t, top, out - t],
-          rim
-        );
-        // Inner side of the parapet, seen from across the roof.
-        this.quad(
-          [half - t, h, out - t],
-          [-half + t, h, out - t],
-          [-half + t, top, out - t],
-          [half - t, top, out - t],
-          inner
-        );
+        this.wall(-half, half, h, top, out, walls);
+        this.as("detail", () => {
+          // Coping stone, proud of the wall.
+          this.block(0, top, out - t / 2, half * 2 + 0.1, t + 0.1, 0.08, rim);
+          this.quad(
+            [half - t, h, out - t],
+            [-half + t, h, out - t],
+            [-half + t, top, out - t],
+            [half - t, top, out - t],
+            inner
+          );
+        });
       });
     }
-    this.mat(0, h, 0, w - t * 2, d - t * 2, roof, screed);
-    if (ink > 0 && this.inked) this.inkBlock(0, 0, 0, w, d, top, w, d, ink);
+    this.mat(0, h, 0, w - t * 2, d - t * 2, screed);
   }
 
   /**
@@ -347,7 +418,6 @@ export class Batch {
     sides: number,
     tint: Tint,
     {
-      ink = 0.05,
       top,
       yaw = 0,
       smooth = false,
@@ -425,25 +495,6 @@ export class Batch {
     }
     const [lastR, lastH] = profile[steps];
     if (lastR > 0.02) this.disc(x, y + lastH, z, lastR, sides, top ?? tint, yaw, uneven);
-    if (ink > 0 && this.inked) {
-      const first = this.hullVertices;
-      profile.forEach(([r, h], i) => {
-        const [out, up] = rounded(i);
-        for (let k = 0; k < sides; k += 1) {
-          const a = yaw + (k / sides) * Math.PI * 2;
-          const reach = r * uneven(k) + ink * Math.max(0.35, out);
-          this.hullVertex(x + Math.sin(a) * reach, y + h + ink * up, z + Math.cos(a) * reach);
-        }
-      });
-      for (let i = 0; i < steps; i += 1) {
-        for (let k = 0; k < sides; k += 1) {
-          const a = first + i * sides + k;
-          const b = first + i * sides + ((k + 1) % sides);
-          this.hullTri(a, b, b + sides);
-          this.hullTri(a, b + sides, a + sides);
-        }
-      }
-    }
   }
 
   cylinder(
@@ -521,28 +572,20 @@ export class Batch {
     ry: number,
     rz: number,
     tint: Tint,
-    { ink = 0.05, detail = 1, lump = 0.12 }: { ink?: number; detail?: 0 | 1; lump?: number } = {}
+    { detail = 1, lump = 0.12 }: { detail?: 0 | 1; lump?: number } = {}
   ) {
     const color = rgb(tint);
     const { points, index } = SPHERES[detail];
     const first = this.vertices;
-    const firstHull = this.hullVertices;
-    const outlined = ink > 0 && this.inked;
     for (let i = 0; i < points.length; i += 3) {
       const nx = points[i];
       const ny = points[i + 1];
       const nz = points[i + 2];
       const k = 1 + Math.sin(i * 12.9 + x * 5.1 + z * 3.3 + y) * lump;
       this.vertex(x + nx * rx * k, y + ny * ry * k, z + nz * rz * k, nx, ny, nz, color);
-      if (outlined) {
-        this.hullVertex(x + nx * (rx * k + ink), y + ny * (ry * k + ink), z + nz * (rz * k + ink));
-      }
     }
     for (let i = 0; i < index.length; i += 3) {
       this.tri(first + index[i], first + index[i + 1], first + index[i + 2]);
-      if (outlined) {
-        this.hullTri(firstHull + index[i], firstHull + index[i + 1], firstHull + index[i + 2]);
-      }
     }
   }
 
@@ -584,45 +627,40 @@ export class Batch {
     );
   }
 
-  inkBlock(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    d: number,
-    h: number,
-    w2: number,
-    d2: number,
-    ink: number
-  ) {
-    const first = this.hullVertices;
-    for (let k = 0; k < 4; k += 1) {
-      this.hullVertex(x + CORNER_X[k] * (w / 2 + ink), y - ink, z + CORNER_Z[k] * (d / 2 + ink));
-    }
-    for (let k = 0; k < 4; k += 1) {
-      this.hullVertex(
-        x + CORNER_X[k] * (w2 / 2 + ink),
-        y + h + ink,
-        z + CORNER_Z[k] * (d2 / 2 + ink)
+  /** Round-looking cable that sags `drop` metres between its ends. */
+  cable(from: Point3, to: Point3, drop: number, r: number, tint: Tint, parts = 8) {
+    const dx = to[0] - from[0];
+    const dz = to[2] - from[2];
+    const length = Math.hypot(dx, dz) || 1;
+    const px = dz / length;
+    const pz = -dx / length;
+    const color = rgb(tint);
+    const first = this.vertices;
+    for (let k = 0; k <= parts; k += 1) {
+      const t = k / parts;
+      const x = from[0] + dx * t;
+      const y = from[1] + (to[1] - from[1]) * t - drop * 4 * t * (1 - t);
+      const z = from[2] + dz * t;
+      CABLE.forEach(([side, up]) =>
+        this.vertex(
+          x + px * side * r,
+          y + up * r,
+          z + pz * side * r,
+          px * side,
+          up,
+          pz * side,
+          color
+        )
       );
     }
-    for (let k = 0; k < 4; k += 1) {
-      const n = (k + 1) % 4;
-      this.hullTri(first + k, first + n, first + 4 + n);
-      this.hullTri(first + k, first + 4 + n, first + 4 + k);
+    for (let k = 0; k < parts; k += 1) {
+      for (let q = 0; q < 3; q += 1) {
+        const a = first + k * 3 + q;
+        const b = first + k * 3 + ((q + 1) % 3);
+        this.tri(a, b + 3, b);
+        this.tri(a, a + 3, b + 3);
+      }
     }
-    // The underside carries the lower ink line of anything that floats.
-    this.hullTri(first, first + 2, first + 1);
-    this.hullTri(first, first + 3, first + 2);
-  }
-
-  /** Hull face that shows from above, for sheets too thin to have a hull of their own. */
-  inkSheet(a: Point3, b: Point3, c: Point3, d: Point3) {
-    if (!this.inked) return;
-    const first = this.hullVertices;
-    [a, b, c, d].forEach((p) => this.hullVertex(p[0], p[1], p[2]));
-    this.hullTri(first, first + 2, first + 1);
-    this.hullTri(first, first + 3, first + 2);
   }
 
   build() {
@@ -635,38 +673,36 @@ export class Batch {
       "uv",
       new THREE.BufferAttribute(this.uv.slice(0, n * 2), 2, !!this.atlasBlank)
     );
+    fill.setAttribute("surface", new THREE.BufferAttribute(this.surface.slice(0, n * 4), 4, true));
+    const runs = this.sortParts();
     fill.setIndex(indexOf(this.index, this.indices, n));
     fill.computeBoundingSphere();
     fill.computeBoundingBox();
-    if (!this.hullIndices) return { fill, ink: null };
-    const ink = new THREE.BufferGeometry();
-    ink.setAttribute(
-      "position",
-      new THREE.BufferAttribute(this.hull.slice(0, this.hullVertices * 3), 3)
-    );
-    ink.setIndex(indexOf(this.hullIndex, this.hullIndices, this.hullVertices));
-    ink.boundingSphere = fill.boundingSphere!.clone();
-    return { fill, ink };
+    return { geometry: fill, runs };
   }
 
-  private hullVertex(x: number, y: number, z: number) {
-    const i = this.hullVertices * 3;
-    if (i + 3 > this.hull.length) this.hull = grow(this.hull);
-    this.hull[i] = this.ox + x * this.cos + z * this.sin;
-    this.hull[i + 1] = this.oy + y;
-    this.hull[i + 2] = this.oz - x * this.sin + z * this.cos;
-    this.hullVertices += 1;
-  }
-
-  private hullTri(a: number, b: number, c: number) {
-    if (this.hullIndices + 3 > this.hullIndex.length) this.hullIndex = grow(this.hullIndex);
-    this.hullIndex[this.hullIndices] = a;
-    this.hullIndex[this.hullIndices + 1] = b;
-    this.hullIndex[this.hullIndices + 2] = c;
-    this.hullIndices += 3;
+  /** Puts the triangles in the order of `PARTS`. */
+  private sortParts(): Runs {
+    const sizes = PARTS.map(() => 0);
+    for (let t = 0; t < this.indices / 3; t += 1) sizes[this.parts[t]] += 3;
+    const starts = sizes.map((_, k) => sizes.slice(0, k).reduce((sum, size) => sum + size, 0));
+    const next = [...starts];
+    const sorted = new Uint32Array(this.indices);
+    for (let i = 0; i < this.indices; i += 3) {
+      const part = this.parts[i / 3];
+      sorted.set(this.index.subarray(i, i + 3), next[part]);
+      next[part] += 3;
+    }
+    this.index = sorted;
+    return { shadow: [0, sizes[0] + sizes[1]], far: [starts[1], sizes[1] + sizes[2]] };
   }
 }
 
+const CABLE: [number, number][] = [
+  [0, 1],
+  [0.87, -0.5],
+  [-0.87, -0.5],
+];
 const CORNER_X = [-1, 1, 1, -1];
 const CORNER_Z = [1, 1, -1, -1];
 

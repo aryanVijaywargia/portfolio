@@ -2,310 +2,606 @@ import * as THREE from "three";
 
 import { ADULT_LOOKS } from "lib/boring/sim/pedestrians";
 
-import { FigureBuilder, type Tint, type TintSet } from "./figure";
+import { armWith, band, hair, hands, head, ribbon, shoes, SIDES, top, trousers, type Detail } from "./anatomy";
+import { BodyBuilder, rigid, skirt, smooth, torso, type Tint } from "./body-builder";
+import type { Side } from "./skeleton";
 
-/** Joint positions shared by every outfit, in metres for a person facing +Z. */
-export const BODY = {
-  hip: { x: 0.095, y: 0.68 },
-  shoulder: { x: 0.225, y: 1.2 },
-  upperArm: 0.24,
-  forearm: 0.25,
+const coarse = { detail: "coarse" } as const;
+
+const collar = (b: BodyBuilder, tint: Tint, detail: Detail, lift = 0) =>
+  b.tube(
+    [
+      [1.425, 0.082, 0.062, 0.08, 0, -0.014],
+      [1.455, 0.07, 0.064, 0.074, 0, -0.012],
+      [1.482 + lift, 0.064, 0.062, 0.068, 0, -0.012],
+      [1.486 + lift, 0.058, 0.056, 0.062, 0, -0.012],
+      [1.462, 0.056, 0.052, 0.06, 0, -0.012],
+    ],
+    {
+      tint,
+      weights: torso,
+      around: detail === "fine" ? 18 : 8,
+      along: detail === "fine" ? 6 : 3,
+      relief: "cloth",
+    }
+  );
+
+/** The bag has its own bone, so it can bounce behind the chest. */
+const backpack = (b: BodyBuilder, tint: Tint, detail: Detail) => {
+  const fine = detail === "fine";
+  const weights = rigid("bag");
+  const pack = { tint, weights, roughness: 0.75 };
+  b.tube(
+    [
+      [0.925, 0.06, 0.03, 0.04, 0, -0.215],
+      [0.935, 0.12, 0.062, 0.082, 0, -0.215],
+      [0.99, 0.142, 0.075, 0.102, 0, -0.218],
+      [1.14, 0.146, 0.078, 0.098, 0, -0.22],
+      [1.29, 0.138, 0.074, 0.082, 0, -0.215],
+      [1.375, 0.112, 0.06, 0.056, 0, -0.205],
+      [1.41, 0.07, 0.034, 0.03, 0, -0.197],
+      [1.418, 0.02, 0.01, 0.01, 0, -0.195],
+    ],
+    { ...pack, around: fine ? 18 : 8, along: fine ? 12 : 5, square: 1.9 }
+  );
+  b.tube(
+    [
+      [0.95, 0.05, 0.02, 0.02, 0, -0.315],
+      [0.962, 0.098, 0.03, 0.036, 0, -0.315],
+      [1.05, 0.108, 0.03, 0.046, 0, -0.312],
+      [1.13, 0.1, 0.03, 0.034, 0, -0.306],
+      [1.148, 0.05, 0.015, 0.015, 0, -0.302],
+    ],
+    { ...pack, around: fine ? 14 : 6, along: fine ? 6 : 3, square: 2, shade: () => 0.86 }
+  );
+  if (fine) {
+    const trim = { tint: "#26262a" as const, weights };
+    // Zips, a hanging loop, a light strip and a bottle in the side pocket.
+    b.tube(
+      [
+        [1.236, 0.139, 0.078, 0.0915, 0, -0.2175],
+        [1.24, 0.142, 0.081, 0.0945, 0, -0.2175],
+        [1.246, 0.142, 0.081, 0.0935, 0, -0.2175],
+        [1.25, 0.138, 0.077, 0.0895, 0, -0.2175],
+      ],
+      { ...trim, around: 18, along: 2, square: 1.9 }
+    );
+    b.tube(
+      [
+        [1.106, 0.104, 0.03, 0.04, 0, -0.309],
+        [1.11, 0.106, 0.03, 0.0425, 0, -0.309],
+        [1.115, 0.106, 0.03, 0.0415, 0, -0.309],
+        [1.119, 0.102, 0.03, 0.038, 0, -0.309],
+      ],
+      { ...trim, around: 14, along: 2, square: 2 }
+    );
+    b.tube(
+      [
+        [1.005, 0.108, 0.03, 0.0445, 0, -0.314],
+        [1.009, 0.11, 0.031, 0.048, 0, -0.314],
+        [1.023, 0.111, 0.031, 0.049, 0, -0.314],
+        [1.027, 0.109, 0.03, 0.0455, 0, -0.314],
+      ],
+      { tint: "#d9d6cc", weights, roughness: 0.35, around: 14, along: 3, square: 2 }
+    );
+    ribbon(
+      b,
+      [
+        [-0.03, 1.405, -0.2],
+        [-0.022, 1.445, -0.195],
+        [0.022, 1.445, -0.195],
+        [0.03, 1.405, -0.2],
+      ],
+      [0.006, 0.006],
+      { ...trim, along: 5, around: 4 }
+    );
+    b.tube(
+      [
+        [0.96, 0.028, 0.028, 0.028, 0.158, -0.215],
+        [1.12, 0.031, 0.031, 0.031, 0.162, -0.215],
+        [1.15, 0.022, 0.022, 0.022, 0.162, -0.215],
+        [1.155, 0.017, 0.017, 0.017, 0.162, -0.215],
+        [1.185, 0.017, 0.017, 0.017, 0.162, -0.215],
+        [1.188, 0.004, 0.004, 0.004, 0.162, -0.215],
+      ],
+      { tint: "#5f8f9b", weights, roughness: 0.3, around: 10, along: 10 }
+    );
+  }
+  SIDES.forEach((side) =>
+    ribbon(
+      b,
+      [
+        [side * 0.075, 1.36, -0.15],
+        [side * 0.088, 1.45, -0.105],
+        [side * 0.1, 1.468, -0.02],
+        [side * 0.108, 1.4, 0.088],
+        [side * 0.118, 1.27, 0.124],
+        [side * 0.142, 1.12, 0.09],
+        [side * 0.172, 1.03, -0.02],
+        [side * 0.13, 0.99, -0.16],
+      ],
+      [fine ? 0.026 : 0.024, 0.008],
+      { tint, weights: torso, along: fine ? 15 : 7, around: fine ? 6 : 4, shade: 0.78 }
+    )
+  );
 };
 
-const HEAD = 1.5;
-
-const head = (b: FigureBuilder, neck: Tint = "skin") => {
-  b.tube([0.07, 0.08], [1.22, 0.14], neck, { depth: 1, sides: 8, outline: 0 });
-  b.ball(0.205, [0, HEAD, 0], "skin", { scale: [0.95, 1.05, 0.95] });
-  b.ball(0.045, [0, HEAD - 0.045, 0.2], "skin", { outline: 0, shade: 0.9 });
-  [-1, 1].forEach((side) => {
-    b.ball(0.028, [side * 0.075, HEAD + 0.015, 0.182], "ink", { outline: 0, scale: [1, 1.3, 0.6] });
-    b.ball(0.045, [side * 0.195, HEAD - 0.01, 0], "skin", { outline: 0.014, scale: [0.6, 1, 0.8] });
+/** Things in the right hand. Their bones have no size until they are needed. */
+const carried = (b: BodyBuilder) => {
+  const phone = rigid("phone");
+  b.tube(
+    [
+      [0.7, 0.004, 0.034, 0.034, -0.15, -0.005],
+      [0.702, 0.005, 0.037, 0.037, -0.15, -0.005],
+      [0.858, 0.005, 0.037, 0.037, -0.15, -0.005],
+      [0.86, 0.004, 0.034, 0.034, -0.15, -0.005],
+    ],
+    { tint: "#17181d", weights: phone, around: 4, along: 3, roughness: 0.2 }
+  );
+  const keys = rigid("keys");
+  b.ball([-0.162, 0.72, 0], [0.004, 0.03, 0.02], 5, 2, {
+    tint: "#c79a3a",
+    weights: keys,
+    roughness: 0.35,
   });
+  b.ball([-0.156, 0.675, 0.004], [0.003, 0.034, 0.007], 4, 2, {
+    tint: "#b9bcb8",
+    weights: keys,
+    roughness: 0.3,
+  });
+};
+
+const plain = (b: BodyBuilder, sleeves: "wrist" | "elbow", tint: Tint = "main") => {
+  armWith(b, { ...coarse, tint, to: sleeves });
+  hands(b, "coarse");
+  shoes(b, "coarse");
+};
+
+const bun = (b: BodyBuilder) =>
+  b.ball([0, 1.6, -0.125], [0.042, 0.04, 0.034], 8, 5, {
+    tint: "hair",
+    weights: rigid("head"),
+    relief: "hair",
+  });
+
+const plait = (b: BodyBuilder, x: number, from: number, to: number) =>
+  b.tube(
+    [
+      [to, 0.006, 0.006, 0.006, x * 1.15, -0.15],
+      [to + 0.05, 0.017, 0.015, 0.015, x * 1.12, -0.152],
+      [(from + to) / 2, 0.021, 0.018, 0.018, x * 1.05, -0.15],
+      [from, 0.024, 0.02, 0.02, x, -0.108],
+    ],
+    {
+      tint: "hair",
+      weights: (_x, y) => {
+        const up = smooth(1.36, 1.54, y);
+        return [
+          ["chest", 1 - up],
+          ["head", up],
+        ];
+      },
+      around: 6,
+      along: 7,
+      relief: "hair",
+      bulge: (_a, _t, y) => 0.0035 * Math.sin(y * 150),
+    }
+  );
+
+const kurta = () => {
+  const b = new BodyBuilder();
+  trousers(b, { ...coarse, slim: 0.012, under: true });
+  top(b, { ...coarse, tint: "main", hem: 0.52, weights: skirt, flare: 0.035, loose: 0.013 });
+  collar(b, "main", "coarse");
+  ribbon(
+    b,
+    [
+      [0, 1.42, 0.072],
+      [0, 1.3, 0.131],
+      [0, 1.16, 0.129],
+    ],
+    [0.013, 0.004],
+    { tint: "second", weights: torso, along: 4, around: 4 }
+  );
+  plain(b, "wrist");
+  head(b, "coarse");
+  hair(b, coarse);
   return b;
 };
 
-const shortHair = (b: FigureBuilder) =>
-  b
-    .ball(0.215, [0, HEAD + 0.055, -0.03], "hair", { scale: [1.02, 0.95, 1] })
-    .ball(0.12, [0.045, HEAD + 0.145, 0.085], "hair", { scale: [1.35, 0.6, 1], outline: 0.014 });
-
-const parting = (b: FigureBuilder) =>
-  b.ball(0.218, [0, HEAD + 0.05, -0.035], "hair", { scale: [1.04, 0.98, 1] });
-
-const shoulders = (b: FigureBuilder, tint: Tint, wide = 0.215) =>
-  b.ball(wide, [0, 1.17, 0], tint, { scale: [1, 0.5, 0.66] });
-
-const kurta = () => {
-  const b = new FigureBuilder();
-  b.tube([0.185, 0.235], [0.46, 0.72], "main");
-  shoulders(b, "main");
-  b.box([0.05, 0.3, 0.02], [0, 1.06, 0.15], "second", { outline: 0 });
-  b.tube([0.24, 0.24], [0.46, 0.045], "second", { outline: 0.012 });
-  b.tube([0.095, 0.105], [1.215, 0.06], "second", { depth: 1, sides: 8, outline: 0.012 });
-  return shortHair(head(b)).build();
-};
-
 const shirt = () => {
-  const b = new FigureBuilder();
-  b.tube([0.195, 0.175], [0.64, 0.54], "main");
-  shoulders(b, "main");
-  b.tube([0.182, 0.18], [0.63, 0.06], "ink", { outline: 0.01 });
-  b.box([0.07, 0.05, 0.04], [0, 0.66, 0.13], "gold", { outline: 0 });
-  [-1, 1].forEach((side) =>
-    b.box([0.1, 0.05, 0.05], [side * 0.05, 1.245, 0.1], "main", {
-      rotate: [0.5, 0, side * -0.6],
-      shade: 1.15,
-    })
-  );
-  b.box([0.09, 0.1, 0.02], [0.1, 1.05, 0.142], "second", { outline: 0 });
-  return shortHair(head(b)).build();
+  const b = new BodyBuilder();
+  trousers(b, coarse);
+  top(b, { ...coarse, tint: "main", hem: 0.82, weights: skirt, flare: 0.012, loose: 0.012 });
+  collar(b, "main", "coarse");
+  b.ball([0.075, 1.27, 0.122], [0.032, 0.035, 0.008], 6, 3, {
+    tint: "main",
+    weights: torso,
+    shade: () => 0.8,
+  });
+  plain(b, "elbow");
+  head(b, "coarse");
+  hair(b, coarse);
+  return b;
 };
 
 const saree = () => {
-  const b = new FigureBuilder();
-  b.tube([0.165, 0.27], [0.07, 0.66], "main", { depth: 0.82, sides: 10 });
-  b.tube([0.276, 0.282], [0.07, 0.07], "second", { depth: 0.82, sides: 10, outline: 0.012 });
-  b.tube([0.17, 0.165], [0.7, 0.48], "second");
-  shoulders(b, "second", 0.205);
-  // The pallu: over the left shoulder and down the back.
-  b.box([0.15, 0.62, 0.05], [0.045, 0.98, 0.135], "main", { rotate: [0.06, 0, -0.5], shade: 1.08 });
-  b.box([0.2, 0.05, 0.22], [0.13, 1.27, -0.01], "main", { rotate: [0, 0, -0.35], shade: 1.08 });
-  b.box([0.27, 0.78, 0.04], [0.09, 0.86, -0.18], "main", { rotate: [0.12, 0, -0.05], shade: 1.08 });
-  b.box([0.27, 0.07, 0.05], [0.07, 0.5, -0.232], "second", {
-    rotate: [0.12, 0, -0.05],
-    outline: 0,
-  });
-  head(b);
-  parting(b);
-  b.ball(0.1, [0, HEAD - 0.02, -0.235], "hair");
-  return b.build();
+  const b = new BodyBuilder();
+  b.tube(
+    [
+      [0.045, 0.2, 0.185, 0.19],
+      [0.07, 0.208, 0.19, 0.196],
+      [0.3, 0.182, 0.158, 0.168],
+      [0.6, 0.176, 0.138, 0.152],
+      [0.86, 0.172, 0.122, 0.146],
+      [1.0, 0.153, 0.112, 0.112],
+      [1.06, 0.14, 0.104, 0.1],
+    ],
+    {
+      tint: "main",
+      weights: skirt,
+      around: 16,
+      along: 11,
+      girth: 1,
+      relief: "cloth",
+      // Pleats gather in front.
+      bulge: (angle, _t, y) =>
+        0.009 * Math.sin(angle * 8) * smooth(0.95, 0.4, y) * smooth(-0.2, 0.8, Math.sin(angle)),
+    }
+  );
+  b.tube(
+    [
+      [0.05, 0.207, 0.192, 0.197],
+      [0.11, 0.21, 0.19, 0.197],
+      [0.115, 0.2, 0.18, 0.187],
+    ],
+    { tint: "second", weights: skirt, around: 16, along: 2, girth: 1 }
+  );
+  top(b, { ...coarse, tint: "second", hem: 0.86, weights: torso, shape: 1, loose: 0.003 });
+  // The pallu crosses the front to the left shoulder and hangs down the back.
+  ribbon(
+    b,
+    [
+      [-0.15, 1.02, 0.03],
+      [-0.09, 1.09, 0.115],
+      [0.02, 1.22, 0.147],
+      [0.09, 1.36, 0.12],
+      [0.115, 1.468, 0.01],
+      [0.11, 1.4, -0.12],
+      [0.1, 1.2, -0.145],
+      [0.09, 0.95, -0.165],
+      [0.09, 0.7, -0.185],
+    ],
+    [0.075, 0.01],
+    { tint: "main", weights: skirt, along: 16, around: 6, shade: 1.06 }
+  );
+  plain(b, "elbow", "second");
+  head(b, "coarse");
+  hair(b, { ...coarse, part: true, nape: 1.51 });
+  bun(b);
+  return b;
 };
 
 const salwar = () => {
-  const b = new FigureBuilder();
-  b.tube([0.17, 0.27], [0.42, 0.75], "main", { depth: 0.74 });
-  b.tube([0.274, 0.278], [0.42, 0.05], "second", { depth: 0.74, outline: 0.012 });
-  shoulders(b, "main", 0.205);
-  // Dupatta: a soft loop in front, two ends down the back.
-  b.add(
-    new THREE.TorusGeometry(0.16, 0.05, 5, 10),
-    "second",
-    { at: [0, 1.2, 0.02], rotate: [Math.PI / 2 - 0.45, 0, 0], scale: [1.15, 1, 1] },
-    1,
-    0.018
+  const b = new BodyBuilder();
+  trousers(b, { ...coarse, under: true });
+  top(b, {
+    ...coarse,
+    tint: "main",
+    hem: 0.5,
+    weights: skirt,
+    flare: 0.05,
+    shape: 1,
+    loose: 0.008,
+  });
+  // The dupatta: a loose loop in front, both ends down the back.
+  SIDES.forEach((side) =>
+    ribbon(
+      b,
+      [
+        [0, 1.33, 0.143],
+        [side * 0.06, 1.39, 0.112],
+        [side * 0.095, 1.468, 0.01],
+        [side * 0.1, 1.4, -0.122],
+        [side * 0.095, 1.15, -0.13],
+        [side * 0.1, 0.82, -0.18],
+      ],
+      [0.045, 0.012],
+      { tint: "second", weights: skirt, along: 10, around: 5 }
+    )
   );
-  [-1, 1].forEach((side) =>
-    b.box([0.13, 0.6, 0.035], [side * 0.14, 0.95, -0.17], "second", {
-      rotate: [0.12, 0, side * 0.08],
-    })
-  );
-  head(b);
-  parting(b);
-  b.ball(0.075, [0, HEAD - 0.12, -0.21], "hair");
-  b.tube([0.055, 0.035], [1, 0.38], "hair", { depth: 1, sides: 7, z: -0.235 });
-  return b.build();
+  plain(b, "wrist");
+  head(b, "coarse");
+  hair(b, { ...coarse, part: true, nape: 1.51 });
+  plait(b, 0, 1.58, 1.12);
+  return b;
 };
 
 const office = () => {
-  const b = new FigureBuilder();
-  b.tube([0.2, 0.2], [0.58, 0.6], "main");
-  shoulders(b, "main", 0.22);
-  b.box([0.1, 0.32, 0.02], [0, 1.06, 0.15], "paper", { outline: 0 });
-  [-1, 1].forEach((side) =>
-    b.box([0.05, 0.3, 0.03], [side * 0.065, 1.08, 0.156], "main", {
-      rotate: [0, 0, side * -0.18],
-      shade: 0.8,
-      outline: 0,
-    })
+  const b = new BodyBuilder();
+  trousers(b, { ...coarse, slim: 0.004 });
+  top(b, {
+    ...coarse,
+    tint: "main",
+    hem: 0.8,
+    weights: skirt,
+    flare: 0.008,
+    shape: 1,
+    loose: 0.01,
+  });
+  collar(b, "main", "coarse");
+  ribbon(
+    b,
+    [
+      [0, 1.44, 0.056],
+      [0, 1.34, 0.131],
+      [0, 1.22, 0.151],
+    ],
+    [0.03, 0.004],
+    { tint: "#ece6da", weights: torso, along: 4, around: 4 }
   );
-  // Laptop bag on a strap.
-  b.box([0.04, 0.78, 0.03], [0, 0.95, 0.168], "second", { rotate: [0, 0, 0.62], outline: 0 });
-  b.box([0.09, 0.24, 0.32], [0.26, 0.64, 0], "second");
-  head(b);
-  b.ball(0.225, [0, HEAD + 0.03, -0.045], "hair", { scale: [1.06, 1.02, 0.98] });
-  b.tube([0.215, 0.2], [HEAD - 0.17, 0.2], "hair", { depth: 0.62, z: -0.085 });
-  return b.build();
-};
-
-const backpack = (b: FigureBuilder, tint: Tint, size = 1) => {
-  b.box([0.32 * size, 0.42 * size, 0.17], [0, 0.98, -0.225], tint);
-  b.box([0.24 * size, 0.18 * size, 0.07], [0, 0.88, -0.335], tint, { shade: 0.85 });
-  [-1, 1].forEach((side) =>
-    b.box([0.055, 0.36, 0.03], [side * 0.125, 1.08, 0.142], tint, { shade: 0.85, outline: 0.01 })
+  // A shoulder bag, held by its strap.
+  ribbon(
+    b,
+    [
+      [0.2, 0.94, 0.05],
+      [0.17, 1.2, 0.1],
+      [0.125, 1.472, 0],
+      [0.17, 1.2, -0.12],
+      [0.2, 0.94, -0.09],
+    ],
+    [0.012, 0.006],
+    { tint: "second", weights: torso, along: 10, around: 4 }
   );
+  b.tube(
+    [
+      [0.71, 0.03, 0.12, 0.12, 0.225, -0.02],
+      [0.73, 0.045, 0.14, 0.14, 0.225, -0.02],
+      [0.92, 0.035, 0.125, 0.125, 0.22, -0.02],
+      [0.95, 0.01, 0.11, 0.11, 0.217, -0.02],
+    ],
+    { tint: "second", weights: rigid("hips"), around: 8, along: 4, square: 2.4, roughness: 0.5 }
+  );
+  plain(b, "wrist");
+  head(b, "coarse");
+  hair(b, { ...coarse, part: true, nape: 1.5, thickness: 0.02 });
+  // Loose hair to the shoulders.
+  b.tube(
+    [
+      [1.36, 0.05, 0.012, 0.03, 0, -0.105],
+      [1.4, 0.088, 0.02, 0.036, 0, -0.1],
+      [1.5, 0.092, 0.045, 0.05, 0, -0.07],
+      [1.6, 0.09, 0.06, 0.07, 0, -0.045],
+      [1.66, 0.07, 0.05, 0.06, 0, -0.04],
+    ],
+    {
+      tint: "hair",
+      weights: (_x, y) => [
+        ["chest", 1 - smooth(1.38, 1.52, y)],
+        ["head", smooth(1.38, 1.52, y)],
+      ],
+      around: 10,
+      along: 6,
+      relief: "hair",
+    }
+  );
+  return b;
 };
 
 const student = () => {
-  const b = new FigureBuilder();
-  b.tube([0.175, 0.18], [0.62, 0.55], "main");
-  shoulders(b, "main", 0.2);
-  b.box([0.05, 0.28, 0.02], [0, 1.02, 0.14], "second", { outline: 0 });
-  backpack(b, "second", 1.12);
-  head(b);
-  parting(b);
-  // Two plaits.
-  [-1, 1].forEach((side) => {
-    b.tube([0.05, 0.035], [1.16, 0.27], "hair", { depth: 1, sides: 6, x: side * 0.2, z: -0.05 });
-    b.ball(0.04, [side * 0.2, 1.17, -0.05], "second", { outline: 0.01 });
-  });
-  return b.build();
+  const b = new BodyBuilder();
+  trousers(b, coarse);
+  top(b, { ...coarse, tint: "main", hem: 0.84, weights: skirt, flare: 0.01, loose: 0.012 });
+  collar(b, "main", "coarse");
+  ribbon(
+    b,
+    [
+      [0, 1.44, 0.062],
+      [0, 1.32, 0.133],
+      [0, 1.1, 0.127],
+    ],
+    [0.018, 0.005],
+    { tint: "second", weights: torso, along: 4, around: 4 }
+  );
+  backpack(b, "second", "coarse");
+  plain(b, "elbow");
+  head(b, "coarse");
+  hair(b, { ...coarse, part: true, nape: 1.52 });
+  SIDES.forEach((side) => plait(b, side * 0.07, 1.57, 1.3));
+  return b;
 };
 
 const cap = () => {
-  const b = new FigureBuilder();
-  b.tube([0.2, 0.19], [0.6, 0.58], "main");
-  shoulders(b, "main", 0.22);
-  b.tube([0.201, 0.198], [0.86, 0.13], "second", { outline: 0 });
-  head(b);
-  b.ball(0.21, [0, HEAD + 0.03, -0.03], "hair", { scale: [1, 0.8, 1] });
-  b.add(new THREE.SphereGeometry(0.225, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2), "second", {
-    at: [0, HEAD + 0.07, -0.01],
+  const b = new BodyBuilder();
+  trousers(b, coarse);
+  top(b, { ...coarse, tint: "main", hem: 0.85, weights: skirt, flare: 0.006, loose: 0.012 });
+  band(b, {
+    y: 1.12,
+    height: 0.09,
+    wide: 0.171,
+    deep: [0.13, 0.118],
+    tint: "second",
+    weights: torso,
+    detail: "coarse",
+    shade: 1,
   });
-  b.box([0.26, 0.03, 0.18], [0, HEAD + 0.085, 0.25], "second", {
-    rotate: [0.15, 0, 0],
-    shade: 0.85,
-  });
-  return b.build();
+  plain(b, "elbow");
+  head(b, "coarse");
+  hair(b, coarse);
+  const inHead = rigid("head");
+  b.tube(
+    [
+      [1.65, 0.099, 0.113, 0.125],
+      [1.69, 0.098, 0.108, 0.122],
+      [1.735, 0.076, 0.082, 0.094],
+      [1.76, 0.034, 0.038, 0.042],
+      [1.765, 0, 0, 0],
+    ],
+    { tint: "second", weights: inHead, around: 14, along: 6, relief: "cloth" }
+  );
+  b.ball([0, 1.664, 0.125], [0.068, 0.007, 0.068], 10, 3, { tint: "second", weights: inHead });
+  return b;
 };
 
 const turban = () => {
-  const b = new FigureBuilder();
-  b.tube([0.2, 0.19], [0.62, 0.56], "main");
-  shoulders(b, "main", 0.22);
-  b.tube([0.194, 0.192], [0.61, 0.06], "ink", { outline: 0.01 });
-  [-1, 1].forEach((side) =>
-    b.box([0.1, 0.05, 0.05], [side * 0.05, 1.245, 0.1], "main", {
-      rotate: [0.5, 0, side * -0.6],
-      shade: 1.15,
-    })
+  const b = new BodyBuilder();
+  trousers(b, coarse);
+  top(b, { ...coarse, tint: "main", hem: 0.82, weights: skirt, flare: 0.012, loose: 0.014 });
+  collar(b, "main", "coarse");
+  plain(b, "wrist");
+  head(b, "coarse", true);
+  b.tube(
+    [
+      [1.632, 0.084, 0.098, 0.11],
+      [1.66, 0.105, 0.116, 0.126],
+      [1.71, 0.112, 0.118, 0.13],
+      [1.76, 0.088, 0.088, 0.104],
+      [1.785, 0.04, 0.04, 0.05],
+      [1.79, 0, 0, 0],
+    ],
+    {
+      tint: "second",
+      weights: rigid("head"),
+      around: 16,
+      along: 10,
+      relief: "cloth",
+      bulge: (angle, _t, y) => 0.005 * Math.sin(y * 170 + Math.abs(Math.cos(angle)) * 5),
+      place: (p) => {
+        p.y += Math.max(0, p.z) * 0.22;
+      },
+    }
   );
-  head(b);
-  b.ball(0.17, [0, HEAD - 0.12, 0.055], "hair", { scale: [1, 0.72, 0.95] });
-  b.ball(0.235, [0, HEAD + 0.13, -0.02], "second", { scale: [1.04, 0.72, 1.06] });
-  b.add(
-    new THREE.TorusGeometry(0.19, 0.06, 5, 10),
-    "second",
-    { at: [0, HEAD + 0.09, -0.01], rotate: [Math.PI / 2 - 0.22, 0, 0] },
-    0.9,
-    0.016
-  );
-  return b.build();
+  return b;
 };
 
 const elder = () => {
-  const b = new FigureBuilder();
-  b.tube([0.18, 0.235], [0.36, 0.8], "main");
-  // Shawl round both shoulders, one end hanging in front.
-  b.tube([0.17, 0.3], [0.8, 0.45], "second", { depth: 0.74 });
-  b.tube([0.303, 0.308], [0.8, 0.04], "gold", { depth: 0.74, outline: 0 });
-  b.box([0.13, 0.5, 0.04], [0.09, 0.84, 0.2], "second", { rotate: [-0.1, 0, 0.05], shade: 0.9 });
-  head(b);
-  b.ball(0.212, [0, HEAD + 0.045, -0.045], "hair", { scale: [1.02, 0.9, 0.96] });
-  // Round spectacles.
-  [-1, 1].forEach((side) =>
-    b.add(
-      new THREE.TorusGeometry(0.05, 0.011, 3, 8),
-      "ink",
-      { at: [side * 0.075, HEAD + 0.015, 0.205] },
-      1,
-      0
+  const b = new BodyBuilder();
+  trousers(b, { ...coarse, slim: 0.012, under: true });
+  top(b, { ...coarse, tint: "main", hem: 0.48, weights: skirt, flare: 0.04, loose: 0.012 });
+  // A shawl round the shoulders, open in front.
+  SIDES.forEach((side) =>
+    ribbon(
+      b,
+      [
+        [side * 0.075, 0.95, 0.142],
+        [side * 0.08, 1.2, 0.15],
+        [side * 0.09, 1.38, 0.12],
+        [side * 0.1, 1.478, 0],
+        [side * 0.09, 1.38, -0.135],
+        [side * 0.085, 1.1, -0.135],
+      ],
+      [0.082, 0.012],
+      { tint: "second", weights: skirt, along: 10, around: 5 }
     )
   );
-  return b.build();
+  plain(b, "wrist");
+  head(b, "coarse");
+  hair(b, { ...coarse, thickness: 0.012 });
+  return b;
 };
 
-/** Aryan: the only mustard hoodie in town. */
+const helmet = () => {
+  const b = new BodyBuilder();
+  trousers(b, coarse);
+  top(b, { ...coarse, tint: "main", hem: 0.84, weights: skirt, flare: 0.012, loose: 0.013 });
+  collar(b, "main", "coarse");
+  plain(b, "wrist");
+  head(b, "coarse");
+  const inHead = rigid("head");
+  b.tube(
+    [
+      [1.5, 0.092, 0.05, 0.11, 0, -0.01],
+      [1.56, 0.11, 0.075, 0.13, 0, -0.006],
+      [1.62, 0.118, 0.105, 0.138, 0, -0.004],
+      [1.7, 0.108, 0.112, 0.128, 0, -0.004],
+      [1.75, 0.07, 0.075, 0.085, 0, -0.006],
+      [1.768, 0, 0, 0, 0, -0.006],
+    ],
+    { tint: "second", weights: inHead, around: 16, along: 9, roughness: 0.25 }
+  );
+  b.tube(
+    [
+      [1.565, 0.1, 0.1, 0.02],
+      [1.6, 0.108, 0.122, 0.02],
+      [1.645, 0.108, 0.126, 0.02],
+      [1.665, 0.1, 0.118, 0.02],
+    ],
+    { tint: "#1c2228", weights: inHead, around: 14, along: 4, roughness: 0.12 }
+  );
+  return b;
+};
+
+/** Aryan: a teal jacket over a grey hood, and the only mustard backpack in town. */
 const aryan = () => {
-  const b = new FigureBuilder();
-  b.tube([0.205, 0.215], [0.6, 0.58], "main");
-  shoulders(b, "main", 0.228);
-  b.tube([0.222, 0.222], [0.58, 0.07], "main", { shade: 0.78, outline: 0.014 });
-  b.box([0.24, 0.14, 0.03], [0, 0.78, 0.155], "main", { shade: 0.84, outline: 0.01 });
-  b.add(
-    new THREE.TorusGeometry(0.135, 0.06, 5, 10),
-    "main",
-    { at: [0, 1.25, -0.04], rotate: [Math.PI / 2 - 0.35, 0, 0], scale: [1.1, 1.15, 1] },
-    0.86,
-    0.018
-  );
-  [-1, 1].forEach((side) =>
-    b.box([0.018, 0.14, 0.015], [side * 0.05, 1.12, 0.168], "paper", { outline: 0 })
-  );
-  backpack(b, "second", 0.92);
-  head(b);
-  shortHair(b);
-  // A bit of a quiff.
-  b.ball(0.12, [0.03, HEAD + 0.21, 0.07], "hair", { scale: [1.35, 0.6, 1] });
-  return b.build();
-};
-
-export const legGeometry = () =>
-  new FigureBuilder()
-    .tube([0.092, 0.07], [-0.62, 0.64], "main", { depth: 1, sides: 6 })
-    .box([0.125, 0.085, 0.25], [0, -0.635, 0.045], "second")
-    .build();
-
-export const upperArmGeometry = () =>
-  new FigureBuilder()
-    .ball(0.072, [0, 0, 0], "main", { outline: 0.018 })
-    .tube([0.07, 0.058], [-BODY.upperArm, BODY.upperArm], "main", {
-      depth: 1,
-      sides: 6,
-      outline: 0.018,
-    })
-    .build();
-
-export const forearmGeometry = () =>
-  new FigureBuilder()
-    .ball(0.054, [0, 0, 0], "second", { outline: 0.016 })
-    .tube([0.055, 0.046], [-0.19, 0.19], "second", { depth: 1, sides: 6, outline: 0.016 })
-    .ball(0.062, [0, -BODY.forearm + 0.01, 0], "skin", { scale: [0.75, 1.2, 1], outline: 0.016 })
-    .build();
-
-/** Joined palms, fingers up. Clearer than two separate hands at any distance. */
-export const palmsGeometry = () => {
-  const b = new FigureBuilder();
-  [-1, 1].forEach((side) => {
-    const rotate: [number, number, number] = [-0.25, 0, side * 0.07];
-    b.box([0.042, 0.13, 0.1], [side * 0.025, 0.02, 0], "skin", { rotate, outline: 0.016 });
-    b.box([0.036, 0.12, 0.075], [side * 0.019, 0.135, 0.03], "skin", {
-      rotate,
-      outline: 0.016,
-      shade: 1.06,
-    });
+  const b = new BodyBuilder();
+  const fine = { detail: "fine" } as const;
+  trousers(b, fine);
+  shoes(b, "fine", "#e9e4d8");
+  top(b, { ...fine, tint: "main", hem: 0.86, weights: torso, loose: 0.014 });
+  band(b, {
+    y: 0.845,
+    height: 0.05,
+    wide: 0.182,
+    deep: [0.125, 0.145],
+    tint: "main",
+    weights: torso,
+    detail: "fine",
+    shade: 0.72,
   });
-  return b.build();
+  collar(b, "second", "fine", 0.006);
+  // The hood, folded down over the top of the bag.
+  b.tube(
+    [
+      [1.402, 0.05, 0.03, 0.03, 0, -0.115],
+      [1.415, 0.092, 0.06, 0.062, 0, -0.108],
+      [1.45, 0.108, 0.092, 0.075, 0, -0.092],
+      [1.485, 0.094, 0.084, 0.066, 0, -0.082],
+      [1.495, 0.076, 0.066, 0.05, 0, -0.08],
+      [1.472, 0.06, 0.05, 0.036, 0, -0.08],
+    ],
+    {
+      tint: "second",
+      weights: torso,
+      around: 16,
+      along: 8,
+      relief: "cloth",
+      shade: (_x, y) => 0.8 + 0.2 * smooth(1.41, 1.47, y),
+    }
+  );
+  // The open zip shows the lighter shirt.
+  ribbon(
+    b,
+    [
+      [0, 1.45, 0.056],
+      [0, 1.36, 0.118],
+      [0, 1.2, 0.131],
+      [0, 1.02, 0.122],
+      [0, 0.88, 0.124],
+    ],
+    [0.026, 0.005],
+    { tint: "second", weights: torso, along: 9, around: 4 }
+  );
+  const strings = (side: Side) =>
+    ribbon(
+      b,
+      [
+        [side * 0.024, 1.44, 0.066],
+        [side * 0.027, 1.37, 0.123],
+        [side * 0.026, 1.27, 0.139],
+      ],
+      [0.003, 0.003],
+      { tint: "#efe8da", weights: torso, along: 4, around: 3 }
+    );
+  SIDES.forEach(strings);
+  armWith(b, { ...fine, tint: "main", to: "wrist", loose: 0.009, cuff: "main" });
+  hands(b, "fine");
+  backpack(b, "#c98a2b", "fine");
+  head(b, "fine");
+  hair(b, { ...fine, thickness: 0.02, quiff: 0.012 });
+  return b;
 };
 
-export const phoneGeometry = () =>
-  new FigureBuilder()
-    .box([0.1, 0.19, 0.025], [0, 0.04, 0.03], "ink", { outline: 0.01 })
-    .box([0.08, 0.15, 0.01], [0, 0.04, 0.013], "paper", { outline: 0 })
-    .build();
-
-/** Larger than life, so that it reads from the game camera. */
-export const keyGeometry = () =>
-  new FigureBuilder()
-    .add(new THREE.TorusGeometry(0.085, 0.025, 6, 12), "gold", { at: [0, 0.14, 0.03] }, 1, 0.018)
-    .box([0.045, 0.24, 0.035], [0, -0.06, 0.03], "gold")
-    .box([0.09, 0.04, 0.035], [0.05, -0.15, 0.03], "gold")
-    .box([0.075, 0.04, 0.035], [0.045, -0.075, 0.03], "gold")
-    .build();
-
-export type OutfitId =
-  | "kurta"
-  | "shirt"
-  | "saree"
-  | "salwar"
-  | "office"
-  | "student"
-  | "cap"
-  | "turban"
-  | "elder"
-  | "aryan";
-
-export const OUTFITS: Record<OutfitId, () => THREE.BufferGeometry> = {
+export const OUTFITS = {
   kurta,
   shirt,
   saree,
@@ -315,7 +611,15 @@ export const OUTFITS: Record<OutfitId, () => THREE.BufferGeometry> = {
   cap,
   turban,
   elder,
+  helmet,
   aryan,
+};
+export type OutfitId = keyof typeof OUTFITS;
+
+export const outfitGeometry = (id: OutfitId) => {
+  const b = OUTFITS[id]();
+  carried(b);
+  return b.build();
 };
 
 type Style = {
@@ -324,9 +628,10 @@ type Style = {
   /** Pairs of main and second colours, chosen to sit well together. */
   colors: [string, string][];
   legs: string[];
-  sleeves: "long" | "short";
-  /** Skirts and long hems shorten the visible step. */
+  /** Skirts and long hems shorten the step. */
   step: number;
+  /** Slight to stout, as extra radius in metres. */
+  build: [number, number];
   height: [number, number];
 };
 
@@ -344,8 +649,8 @@ const STYLES: Style[] = [
       ["#d9a5a0", "#8a4a50"],
     ],
     legs: [...DARK_LEGS, "#8b7558"],
-    sleeves: "short",
     step: 1,
+    build: [-0.006, 0.02],
     height: [0.97, 1.06],
   },
   {
@@ -359,8 +664,8 @@ const STYLES: Style[] = [
       ["#5d86c0", "#f0dca0"],
     ],
     legs: ["#f0e4cf", "#e8c9b0", "#5a4a63"],
-    sleeves: "long",
-    step: 0.6,
+    step: 0.85,
+    build: [-0.008, 0.016],
     height: [0.92, 1],
   },
   {
@@ -373,8 +678,8 @@ const STYLES: Style[] = [
       ["#8fae8b", "#f0e6d0"],
     ],
     legs: ["#efe6d3", "#e4d8c0", "#4b4b57"],
-    sleeves: "long",
-    step: 0.6,
+    step: 0.92,
+    build: [-0.004, 0.024],
     height: [0.97, 1.05],
   },
   {
@@ -388,8 +693,8 @@ const STYLES: Style[] = [
       ["#4a74ad", "#ead9b0"],
     ],
     legs: ["#5a3a34"],
-    sleeves: "short",
-    step: 0.24,
+    step: 0.72,
+    build: [-0.004, 0.024],
     height: [0.91, 0.99],
   },
   {
@@ -402,8 +707,8 @@ const STYLES: Style[] = [
       ["#7c4a5c", "#4b4140"],
     ],
     legs: ["#333a4c", "#4a4244", "#2f3338"],
-    sleeves: "long",
     step: 0.95,
+    build: [-0.008, 0.01],
     height: [0.94, 1.03],
   },
   {
@@ -416,8 +721,8 @@ const STYLES: Style[] = [
       ["#5a6fa8", "#e8dcc0"],
     ],
     legs: ["#5f7ba0", "#3d4a63", "#8b7d64"],
-    sleeves: "short",
     step: 1,
+    build: [-0.008, 0.012],
     height: [0.96, 1.04],
   },
   {
@@ -429,8 +734,8 @@ const STYLES: Style[] = [
       ["#e9d7b5", "#3f4f45"],
     ],
     legs: DARK_LEGS,
-    sleeves: "long",
     step: 1,
+    build: [0, 0.024],
     height: [1, 1.06],
   },
   {
@@ -442,8 +747,8 @@ const STYLES: Style[] = [
       ["#e8dcc4", "#6a5a86"],
     ],
     legs: ["#efe6d3", "#e0d6c2"],
-    sleeves: "long",
-    step: 0.5,
+    step: 0.75,
+    build: [-0.006, 0.016],
     height: [0.9, 0.96],
   },
 ];
@@ -457,8 +762,8 @@ const SCHOOL: Style = {
     ["#a9c6dd", "#2f5a4a"],
   ],
   legs: ["#3b4a70", "#6b6f78"],
-  sleeves: "short",
   step: 1,
+  build: [-0.014, -0.004],
   height: [0.8, 0.9],
 };
 
@@ -467,61 +772,99 @@ const HAIR = ["#1f1a1c", "#2b2020", "#3a2922", "#241d26"];
 const GREY = ["#b5b1ac", "#cfccc6", "#8d8987"];
 const SHOES = ["#3a2d2a", "#6b4632", "#e6dcc8", "#4a4a52"];
 
-/** Everything about a person that does not move. */
+/** Everything about a person that does not move. Colours are in the order of `TINTS`. */
 export type Look = {
   outfit: OutfitId;
-  body: TintSet;
-  legs: TintSet;
-  arms: TintSet;
+  colors: THREE.Color[];
   step: number;
+  build: number;
   height: number;
 };
 
 const colorCache = new Map<string, THREE.Color>();
-const color = (hex: string) => {
+export const color = (hex: string) => {
   const cached = colorCache.get(hex) ?? new THREE.Color(hex);
   colorCache.set(hex, cached);
   return cached;
 };
 
+/** Everyone the crowd can be made of. */
+export const WALKING_OUTFITS = [...STYLES, SCHOOL].map(({ id }) => id);
+
+/** The style colours as dyed cotton in low sun, not as paint. */
+const cotton = (hex: string) => {
+  const key = `cotton ${hex}`;
+  const cached = colorCache.get(key);
+  if (cached) return cached;
+  const { h, s, l } = new THREE.Color(hex).getHSL({ h: 0, s: 0, l: 0 });
+  const dyed = new THREE.Color().setHSL(h, s * 0.8, l * 0.9);
+  colorCache.set(key, dyed);
+  return dyed;
+};
+
 const WEIGHT = STYLES.reduce((sum, { weight }) => sum + weight, 0);
 
-/** Unpacks the single 0 to 1 number of the simulation into clothes, colouring and height. */
-export const lookOf = (value: number): Look => {
-  let left = (value / ADULT_LOOKS) * WEIGHT;
-  const style = STYLES.find(({ weight }) => (left -= weight) < 0) ?? SCHOOL;
+/** Repeatable picks from the single 0 to 1 number of the simulation. */
+const dice = (value: number) => {
   const spread = (salt: number) => {
     const wave = Math.sin((value + salt) * 12989.8) * 43758.5453;
     return wave - Math.floor(wave);
   };
   const pick = <T>(list: T[], salt: number) => list[Math.floor(spread(salt) * list.length)];
+  const between = ([low, high]: [number, number], salt: number) =>
+    low + (high - low) * spread(salt);
+  return { spread, pick, between };
+};
+
+/** Unpacks a pedestrian's number into clothes, colouring, build and height. */
+export const lookOf = (value: number): Look => {
+  let left = (value / ADULT_LOOKS) * WEIGHT;
+  const style = STYLES.find(({ weight }) => (left -= weight) < 0) ?? SCHOOL;
+  const { spread, pick, between } = dice(value);
   const [main, second] = pick(style.colors, 1);
-  const skin = color(pick(SKIN, 2));
   const grey = style.id === "elder" || (style.id !== "student" && spread(3) < 0.08);
-  const hair = color(pick(grey ? GREY : HAIR, 4));
-  const legs = color(pick(style.legs, 5));
-  const shoes = color(pick(SHOES, 6));
-  const upper = color(style.id === "saree" || style.id === "elder" ? second : main);
-  const lower = style.sleeves === "short" ? skin : color(main);
-  const [low, high] = style.height;
   return {
     outfit: style.id,
-    body: [color(main), color(second), skin, hair],
-    legs: [legs, shoes, skin, hair],
-    arms: [upper, lower, skin, hair],
+    colors: [
+      cotton(main),
+      cotton(second),
+      color(pick(SKIN, 2)),
+      color(pick(grey ? GREY : HAIR, 4)),
+      cotton(pick(style.legs, 5)),
+      color(pick(SHOES, 6)),
+    ],
     step: style.step,
-    height: low + (high - low) * spread(7),
+    build: between(style.build, 8),
+    height: between(style.height, 7),
   };
 };
 
-const hoodie = color("#e9ae32");
-const aryanSkin = color("#cd9669");
-const aryanHair = color("#1d181b");
+const RIDER_SHIRTS = ["#d8cdb8", "#a8693a", "#54788c", "#8f423c", "#6a7f55", "#5f4d74"];
+const HELMETS = ["#e6e2d8", "#22252b", "#a5332c", "#2f4d74"];
+
+/** Whoever sits in a vehicle of the traffic. */
+export const riderLook = (value: number, outfit: "shirt" | "helmet", shirtHex?: string): Look => {
+  const { pick, between } = dice(value);
+  return {
+    outfit,
+    colors: [
+      shirtHex ?? pick(RIDER_SHIRTS, 1),
+      pick(HELMETS, 3),
+      pick(SKIN, 2),
+      pick(HAIR, 4),
+      pick(DARK_LEGS, 5),
+      pick(SHOES, 6),
+    ].map(color),
+    step: 1,
+    build: between([-0.006, 0.018], 8),
+    height: between([0.96, 1.02], 7),
+  };
+};
+
 export const ARYAN: Look = {
   outfit: "aryan",
-  body: [hoodie, color("#3f7f86"), aryanSkin, aryanHair],
-  legs: [color("#2f3b57"), color("#f5ecd7"), aryanSkin, aryanHair],
-  arms: [hoodie, hoodie, aryanSkin, aryanHair],
+  colors: ["#2c5a63", "#8d8f8e", "#b07c55", "#17120f", "#36415a", "#d9d4c8"].map(color),
   step: 1,
-  height: 1.05,
+  build: 0,
+  height: 1,
 };

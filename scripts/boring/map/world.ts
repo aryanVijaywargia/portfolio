@@ -1,5 +1,5 @@
 import type { BhopalMapData, DistrictId, Point2 } from "lib/boring/map/types";
-import type { WorldAnchor, WorldData, WorldLandmark, WorldNode, WorldPolygon, WorldRoad, WorldRoadClass } from "lib/boring/map/world-types";
+import type { CityData, WorldAnchor, WorldLandmark, WorldNode, WorldPolygon, WorldRoad, WorldRoadClass } from "lib/boring/map/world-types";
 
 import { simplifyLine } from "./pipeline";
 
@@ -504,7 +504,7 @@ const placeAnchors = (landmarks: WorldLandmark[], roads: WorldRoad[], waters: Wo
     };
   });
 
-export const buildWorld = (map: BhopalMapData): WorldData => {
+export const buildWorld = (map: BhopalMapData): CityData => {
   const source = selectRoads(map);
   const grid = rasterize(source);
   closeSmallBlocks(grid);

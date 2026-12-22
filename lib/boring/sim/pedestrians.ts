@@ -4,6 +4,8 @@ import { angleDelta } from "lib/boring/world/geometry";
 import { SidewalkNetwork, type Walk, type WalkPoint } from "./pedestrians/sidewalks";
 import { inPathOf, readCrossing, threatAt } from "./pedestrians/traffic-sense";
 import type { Gesture, Pedestrian, PedestrianApi, SimContext, Vehicle } from "./types";
+import { distanceToBody } from "./vehicle-dynamics";
+import { VEHICLE_SPECS } from "./vehicle-specs";
 
 /** Room for the busiest density setting plus the people the ride request and missions add. */
 export const PEDESTRIAN_POOL_SIZE = 60;
@@ -11,15 +13,21 @@ const SCRIPTED_ROOM = 6;
 /** `look` values below this are adults, and the rest are schoolchildren. Drivers are adults. */
 export const ADULT_LOOKS = 0.9;
 
-const SPAWN_NEAR = 60;
-const SPAWN_FAR = 110;
-const DESPAWN = 130;
+const SPAWN_NEAR = 45;
+/** Nobody appears in plain view closer than this. */
+const FAR_VIEW = 100;
+const SPAWN_FAR = 130;
+const DESPAWN = 150;
 const GREETING_SECONDS = 1.6;
 const CLOSE_CALL_GAP = 4;
 /** A waiting person asks traffic to stop for this long, then lets it flow before asking again. */
 const HOLD_SECONDS = 6;
 const FLOW_SECONDS = 7;
 const MAX_BUSY_SECONDS = 11;
+/** From the middle of a person to the side of a vehicle. */
+const VEHICLE_ROOM = 0.5;
+/** Turns to try, in radians, when something is in the way. */
+const AROUND = [0, 0.9, -0.9, 1.6, -1.6];
 
 const CROWD: Record<DistrictId, number> = {
   "old-city": 1,
@@ -240,7 +248,7 @@ export class PedestrianSystem implements PedestrianApi {
       }
       if (person.active && !this.minds[i].scripted) count += 1;
     });
-    for (let tries = jumped ? target * 4 : 3; tries > 0 && count < target; tries -= 1) {
+    for (let tries = jumped ? target * 4 : 6; tries > 0 && count < target; tries -= 1) {
       count += this.spawnSomeone(jumped ? 6 : SPAWN_NEAR, target - count);
     }
     if (count > target + 2) this.vacate();
@@ -261,6 +269,8 @@ export class PedestrianSystem implements PedestrianApi {
     if (!near) return 0;
     const gap = Math.hypot(near.x - player.x, near.z - player.z);
     if (gap < nearest || gap > SPAWN_FAR + 8) return 0;
+    const unseen = gap > FAR_VIEW || this.ctx.world.hides(player.x, player.z, near.x, near.z);
+    if (nearest === SPAWN_NEAR && !unseen) return 0;
     if (random() > CROWD[this.ctx.world.districtAt(near.x, near.z)]) return 0;
     if (this.someoneNear(near.x, near.z, 2)) return 0;
     const first = this.freeSlot();
@@ -662,8 +672,14 @@ export class PedestrianSystem implements PedestrianApi {
 
   /** Makes room when a vehicle comes too close. True when it took over this update. */
   private keepSafe(person: Pedestrian, mind: Mind) {
-    const vehicle = threatAt(this.ctx.vehicles, person.x, person.z, 0.8, 0.4);
-    if (!vehicle) return false;
+    const { player, vehicles } = this.ctx;
+    const own = player.vehicle;
+    // The player drives faster than traffic, so people clear the way for them sooner.
+    const vehicle =
+      own && inPathOf(own, person.x, person.z, 1.5, 0.6)
+        ? own
+        : threatAt(vehicles, person.x, person.z, 0.8, 0.4);
+    if (!vehicle) return !own && this.letRunnerPass(person, mind);
     const speed = Math.abs(vehicle.speed);
     if (speed < 1 && !inPathOf(vehicle, person.x, person.z, 0, 0.1)) return false;
     if (speed > 3) this.reportCloseCall(person, vehicle);
@@ -687,6 +703,32 @@ export class PedestrianSystem implements PedestrianApi {
     mind.crossing = -1;
     mind.timer = 1.2;
     mind.face = headingTo(person, vehicle.x, vehicle.z);
+    setGesture(person, "none");
+    person.state = "step-back";
+    return true;
+  }
+
+  /** Steps out of the way of a player who is running straight at them. */
+  private letRunnerPass(person: Pedestrian, mind: Mind) {
+    const { player } = this.ctx;
+    if (player.speed < 4) return false;
+    const sin = Math.sin(player.heading);
+    const cos = Math.cos(player.heading);
+    const dx = person.x - player.x;
+    const dz = person.z - player.z;
+    const ahead = dx * sin + dz * cos;
+    const left = dx * cos - dz * sin;
+    if (ahead < 0 || ahead > player.speed || Math.abs(left) > 0.8) return false;
+    const side = left < 0 ? -1 : 1;
+    const found = [side, -side].some((way) => {
+      mind.tx = person.x + cos * way * 0.9;
+      mind.tz = person.z - sin * way * 0.9;
+      return this.network.lineClear(person.x, person.z, mind.tx, mind.tz, 0.15);
+    });
+    if (!found) return false;
+    mind.crossing = -1;
+    mind.timer = 0.8;
+    mind.face = headingTo(person, player.x, player.z);
     setGesture(person, "none");
     person.state = "step-back";
     return true;
@@ -733,11 +775,34 @@ export class PedestrianSystem implements PedestrianApi {
       return true;
     }
     const distance = Math.min(gap, pace * dt);
-    person.x += (dx / gap) * distance;
-    person.z += (dz / gap) * distance;
+    const heading = Math.atan2(dx, dz);
+    // Round the corner of a vehicle that has stopped in the way, or wait beside it.
+    const way = AROUND.find((turn) => {
+      const nx = person.x + Math.sin(heading + turn) * distance;
+      const nz = person.z + Math.cos(heading + turn) * distance;
+      if (this.bumpsVehicle(person, nx, nz)) return false;
+      return turn === 0 || this.network.lineClear(person.x, person.z, nx, nz, 0.15);
+    });
+    if (way === undefined) {
+      person.speed = 0;
+      return false;
+    }
+    person.x += Math.sin(heading + way) * distance;
+    person.z += Math.cos(heading + way) * distance;
     person.stride += distance;
     person.speed = pace;
-    this.turnTo(person, Math.atan2(dx, dz), dt);
+    this.turnTo(person, heading, dt);
     return false;
+  }
+
+  private bumpsVehicle(person: Pedestrian, x: number, z: number) {
+    return this.ctx.vehicles.some((vehicle) => {
+      if (!vehicle.active || Math.abs(vehicle.x - x) > 7 || Math.abs(vehicle.z - z) > 7) {
+        return false;
+      }
+      const spec = VEHICLE_SPECS[vehicle.kind];
+      const room = distanceToBody(x, z, vehicle, spec);
+      return room < VEHICLE_ROOM && room < distanceToBody(person.x, person.z, vehicle, spec);
+    });
   }
 }

@@ -1,18 +1,35 @@
-import type { InputController } from "lib/boring/input/actions";
+import type { MissionView } from "lib/boring/contract";
+import type { GameAction, InputController } from "lib/boring/input/actions";
 import { FC, PointerEvent, useRef, useState } from "react";
 
 import styles from "./game.module.scss";
 
 const RADIUS = 52;
 
-/** Drag pad and buttons for touch screens. Hidden by CSS where there is a mouse. */
-export const TouchControls: FC<{ input: InputController; driving: boolean }> = ({
-  input,
-  driving,
-}) => {
+const ACTIONS: Record<"E" | "Q" | "F" | "T", GameAction> = {
+  E: "interact",
+  Q: "scan",
+  F: "meaning",
+  T: "skip",
+};
+
+type TouchControlsProps = {
+  input: InputController;
+  driving: boolean;
+  /** What the job asks for: the Action button. */
+  prompt: MissionView["prompt"];
+  /** What the Vehicle button would do now, such as "Get in", or null when there is nothing. */
+  vehicle: string | null;
+};
+
+/**
+ * Stick and buttons for touch screens, hidden by CSS where there is a mouse. Dragging anywhere
+ * else on the right half looks around: see `attachLookControls`.
+ */
+export const TouchControls: FC<TouchControlsProps> = ({ input, driving, prompt, vehicle }) => {
   const origin = useRef<{ x: number; y: number } | null>(null);
   const [knob, setKnob] = useState({ x: 0, y: 0 });
-  const [fast, setFast] = useState(false);
+  const [sprint, setSprint] = useState(false);
 
   const move = (event: PointerEvent) => {
     if (!origin.current) return;
@@ -22,6 +39,8 @@ export const TouchControls: FC<{ input: InputController; driving: boolean }> = (
     setKnob({ x: dx * pull, y: dy * pull });
     input.analog.moveX = (dx * pull) / RADIUS;
     input.analog.moveY = (-dy * pull) / RADIUS;
+    // Pausing clears the input, but this button stays down.
+    input.analog.run = sprint;
   };
 
   const release = () => {
@@ -31,9 +50,9 @@ export const TouchControls: FC<{ input: InputController; driving: boolean }> = (
     input.analog.moveY = 0;
   };
 
-  const toggleFast = () => {
-    input.analog.run = !fast;
-    setFast(!fast);
+  const toggleSprint = () => {
+    input.analog.run = !sprint;
+    setSprint(!sprint);
   };
 
   return (
@@ -51,23 +70,27 @@ export const TouchControls: FC<{ input: InputController; driving: boolean }> = (
         onPointerCancel={release}
       >
         <i style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }} />
-        <span>{driving ? "Drive" : "Walk"}</span>
+        <span>{driving ? "Drive" : "Move"}</span>
       </div>
       <div className={styles.touchButtons}>
-        <button type="button" onClick={() => input.trigger("namaste")}>
-          Namaste
+        <button type="button" onClick={() => input.trigger("pause")}>
+          Pause
         </button>
-        <button type="button" onClick={() => input.trigger("interact")}>
-          {driving ? "Get out" : "Get in"}
-        </button>
+        {prompt
+          ? <button type="button" onClick={() => input.trigger(ACTIONS[prompt.key])}>
+              {prompt.text}
+            </button>
+          : null}
+        {vehicle
+          ? <button type="button" onClick={() => input.trigger("interact")}>
+              {vehicle}
+            </button>
+          : null}
         {driving
           ? null
-          : <button type="button" aria-pressed={fast} onClick={toggleFast}>
-              Run
+          : <button type="button" aria-pressed={sprint} onClick={toggleSprint}>
+              Sprint
             </button>}
-        <button type="button" onClick={() => input.trigger("recover")}>
-          Unstick
-        </button>
       </div>
     </div>
   );

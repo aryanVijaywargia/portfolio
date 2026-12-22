@@ -9,7 +9,7 @@ import type { PedestrianApi, SimContext, SimEvent, Vehicle } from "../types";
 
 /** Shared set-up for the pedestrian and ride request tests. Never imported by the game. */
 export const loadWorld = () => {
-  const file = "public/game/maps/bhopal-v2.json";
+  const file = "public/game/maps/bhopal-lakefront-v3.json";
   return new World(JSON.parse(readFileSync(file, "utf8")) as WorldData);
 };
 

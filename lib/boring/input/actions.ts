@@ -1,15 +1,7 @@
 import type { SimInput } from "lib/boring/sim/types";
 
 /** One-shot actions. Movement is read as axes instead. */
-export type GameAction =
-  | "interact"
-  | "namaste"
-  | "recover"
-  | "pause"
-  | "camera-left"
-  | "camera-right"
-  | "zoom-in"
-  | "zoom-out";
+export type GameAction = "interact" | "namaste" | "recover" | "pause" | "scan" | "meaning" | "skip";
 
 export const KEY_ACTIONS: Record<string, GameAction | undefined> = {
   KeyE: "interact",
@@ -18,12 +10,9 @@ export const KEY_ACTIONS: Record<string, GameAction | undefined> = {
   KeyR: "recover",
   KeyP: "pause",
   Escape: "pause",
-  KeyQ: "camera-left",
-  KeyC: "camera-right",
-  Equal: "zoom-in",
-  NumpadAdd: "zoom-in",
-  Minus: "zoom-out",
-  NumpadSubtract: "zoom-out",
+  KeyQ: "scan",
+  KeyF: "meaning",
+  KeyT: "skip",
 };
 
 const AXES: Record<string, [x: number, y: number] | undefined> = {
@@ -103,6 +92,9 @@ export class InputController {
       interact: pending.has("interact"),
       namaste: pending.has("namaste"),
       recover: pending.has("recover"),
+      scan: pending.has("scan"),
+      meaning: pending.has("meaning"),
+      skip: pending.has("skip"),
       cameraYaw,
     };
     pending.clear();

@@ -2,21 +2,43 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import type { SiteId } from "lib/boring/contract";
 import type { Point2 } from "lib/boring/map/types";
 import type { WorldData } from "lib/boring/map/world-types";
 import { createSeededRandom, FixedStepClock } from "lib/boring/simulation/fixed-step";
 import { angleDelta, Polyline } from "lib/boring/world/geometry";
 import { World } from "lib/boring/world/world";
 
-import { cameraRelative, createPlayer, PlayerSystem, RUN_SPEED, WALK_SPEED } from "./player";
+import { cameraRelative, createPlayer, JOG_SPEED, PlayerSystem, SPRINT_SPEED, WALK_SPEED } from "./player";
 import type { Pedestrian, SimContext, SimEvent, SimInput, Vehicle, VehicleKind } from "./types";
 import { bodyFits, bodyShape, distanceToBody, isWet } from "./vehicle-dynamics";
 import { VEHICLE_SPECS } from "./vehicle-specs";
 
 const DT = 1 / 60;
-const world = new World(
-  JSON.parse(readFileSync("public/game/maps/bhopal-v2.json", "utf8")) as WorldData
-);
+const data = JSON.parse(
+  readFileSync("public/game/maps/bhopal-lakefront-v3.json", "utf8")
+) as WorldData;
+/** The real map has no long straight, so a test track lies to the east of it. */
+const world = new World({
+  ...data,
+  bounds: { ...data.bounds, maxX: 520 },
+  nodes: [...data.nodes, { id: "track-a", p: [180, -200] }, { id: "track-b", p: [500, -200] }],
+  roads: [
+    ...data.roads,
+    {
+      id: "track",
+      from: "track-a",
+      to: "track-b",
+      cls: "primary",
+      width: 13,
+      district: "lakefront",
+      pts: [
+        [180, -200],
+        [500, -200],
+      ],
+    },
+  ],
+});
 const kinds = Object.keys(VEHICLE_SPECS) as VehicleKind[];
 
 const makeVehicle = (over: Partial<Vehicle> = {}): Vehicle => ({
@@ -100,12 +122,10 @@ const setupDriving = (
 const modes = (events: SimEvent[]) =>
   events.flatMap((event) => (event.type === "mode" ? [event.mode] : []));
 
-const straightLane = world.lanes
-  .filter((lane) => lane.road.cls === "primary" && lane.road.pts.length === 2)
-  .sort((a, b) => b.path.length - a.path.length)[0];
+const straightLane = world.lane("track:f")!;
 const start = straightLane.path.at(4);
 const middle = straightLane.path.at(straightLane.path.length / 2);
-const spawn = world.anchor("spawn-kamla-park");
+const spawn = world.site("start");
 
 test("walking is relative to the camera, with screen right opposite to left of travel", () => {
   const right = cameraRelative(1, 0, 0);
@@ -116,21 +136,30 @@ test("walking is relative to the camera, with screen right opposite to left of t
   assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - 1) < 1e-9);
 });
 
-test("walks and runs at the target speeds with smooth starts, stops and turns", () => {
+test("walks, jogs and sprints at the target speeds with quick starts, stops and turns", () => {
   const { player, run } = setup(middle.x, middle.z, middle.heading);
   const cameraYaw = middle.heading;
+  const steps = (seconds: number, input: SimInput) => {
+    const before = player.stride;
+    run(seconds, input);
+    return (player.stride - before) / 0.75;
+  };
   run(DT, press({ moveY: 1, cameraYaw }));
-  assert.ok(player.speed > 0 && player.speed < 0.5);
-  run(1, press({ moveY: 1, cameraYaw }));
-  assert.ok(Math.abs(player.speed - WALK_SPEED) < 0.01);
-  assert.ok(player.stride > 1.8 && player.stride < 2.3);
-  run(1, press({ moveY: 1, run: true, cameraYaw }));
-  assert.ok(Math.abs(player.speed - RUN_SPEED) < 0.01);
+  assert.ok(player.speed > 0 && player.speed < 1);
+  run(0.25, press({ moveY: 1, cameraYaw }));
+  assert.ok(Math.abs(player.speed - JOG_SPEED) < 0.01, `${player.speed} after a quarter second`);
+  assert.ok(Math.abs(steps(1, press({ moveY: 1, cameraYaw })) - JOG_SPEED / 1.5) < 0.05);
+  run(0.3, press({ moveY: 1, run: true, cameraYaw }));
+  assert.ok(Math.abs(player.speed - SPRINT_SPEED) < 0.01);
+  assert.ok(Math.abs(steps(1, press({ moveY: 1, run: true, cameraYaw })) - 9 / 2.3) < 0.05);
+  run(0.5, press({ moveY: 0.4, run: true, cameraYaw }));
+  assert.ok(Math.abs(player.speed - WALK_SPEED) < 0.01, "a light touch walks");
+  assert.ok(Math.abs(steps(1, press({ moveY: 0.4, cameraYaw })) - WALK_SPEED / 0.75) < 0.05);
   run(DT, press({ moveY: -1, cameraYaw }));
-  assert.ok(Math.abs(angleDelta(player.heading, cameraYaw)) < 0.7, "no instant about-turn");
-  run(1, press({ moveY: -1, cameraYaw }));
+  assert.ok(Math.abs(angleDelta(player.heading, cameraYaw)) < 0.24, "no instant about-turn");
+  run(0.5, press({ moveY: -1, cameraYaw }));
   assert.ok(Math.abs(Math.abs(angleDelta(player.heading, cameraYaw)) - Math.PI) < 0.02);
-  run(0.5, press({ cameraYaw }));
+  run(0.3, press({ cameraYaw }));
   assert.equal(player.speed, 0);
 });
 
@@ -274,16 +303,16 @@ const inBounds = (x: number, z: number, margin: number) => {
   return x > minX + margin && x < maxX - margin && z > minZ + margin && z < maxZ - margin;
 };
 
-const FUZZ_ANCHORS = ["spawn-kamla-park", "lake-overlook-finale", "recovery-old-city", "relay-cdc"];
+const FUZZ_SITES: SiteId[] = ["start", "overlook", "stop-2", "handoff-1"];
 
 test("no vehicle gets into water, a building or out of bounds at any speed", () => {
   kinds.forEach((kind) => {
     const { offsets } = bodyShape(VEHICLE_SPECS[kind]);
-    FUZZ_ANCHORS.forEach((id) => {
+    FUZZ_SITES.forEach((id) => {
       const random = createSeededRandom(`fuzz:${kind}:${id}`);
-      const anchor = world.anchor(id);
-      const [x, z] = anchor.roadP;
-      const { system, vehicle, events } = setupDriving({ x, z, heading: anchor.heading }, kind);
+      const site = world.site(id);
+      const [x, z] = site.roadP;
+      const { system, vehicle, events } = setupDriving({ x, z, heading: site.heading }, kind);
       let input = press();
       let travelled = 0;
       for (let i = 0; i < 3600; i += 1) {
@@ -313,10 +342,10 @@ test("no vehicle gets into water, a building or out of bounds at any speed", () 
 });
 
 test("nobody can walk into water, a building or out of bounds", () => {
-  FUZZ_ANCHORS.forEach((id) => {
+  FUZZ_SITES.forEach((id) => {
     const random = createSeededRandom(`walk:${id}`);
-    const anchor = world.anchor(id);
-    const { system, player } = setup(anchor.p[0], anchor.p[1]);
+    const site = world.site(id);
+    const { system, player } = setup(site.p[0], site.p[1]);
     let input = press();
     for (let i = 0; i < 6000; i += 1) {
       if (i % 200 === 0) input = press({ moveY: 1, run: true, cameraYaw: random() * 7 });
@@ -328,11 +357,74 @@ test("nobody can walk into water, a building or out of bounds", () => {
   });
 });
 
+test("a sprint never passes through a wall, a barricade or a parked vehicle", () => {
+  const random = createSeededRandom("walls");
+  const { system, player, ctx } = setup(middle.x, middle.z);
+  const aim = (x: number, z: number) => Math.atan2(x - player.x, z - player.z);
+  const sprintAt = (x: number, z: number, angle: number, gap: number) => {
+    system.place({ x: x + Math.sin(angle) * gap, z: z + Math.cos(angle) * gap, heading: 0 }, null);
+    for (let i = 0; i < 90; i += 1) {
+      const from = [player.x, player.z];
+      system.step(DT, press({ moveY: 1, run: true, cameraYaw: aim(x, z) }));
+      const moved = Math.hypot(player.x - from[0], player.z - from[1]);
+      // The first steps may still be leaving a wall that the starting point was put against.
+      assert.ok(i < 3 || moved < 0.3, `jumped ${moved.toFixed(2)} m`);
+      assert.ok(!insideBuilding(player.x, player.z));
+    }
+    const { x: endX, z: endZ } = player;
+    const wayOut = [2, 1, 3, 0].some((quarter) => {
+      const cameraYaw = aim(x, z) + (quarter * Math.PI) / 2;
+      for (let i = 0; i < 45; i += 1) system.step(DT, press({ moveY: 1, run: true, cameraYaw }));
+      return Math.hypot(player.x - endX, player.z - endZ) > 1;
+    });
+    assert.ok(wayOut, "wedged in");
+  };
+  world.buildings.forEach((b) => sprintAt(b.x, b.z, random() * 7, 14));
+  data.closures.forEach(({ p, heading }) => {
+    const beyond = [p[0] + Math.sin(heading) * 5, p[1] + Math.cos(heading) * 5];
+    sprintAt(beyond[0], beyond[1], heading + Math.PI, 9);
+    const past = (player.x - p[0]) * Math.sin(heading) + (player.z - p[1]) * Math.cos(heading);
+    assert.ok(past < 0, `through the barricade at ${p}`);
+  });
+  const car = makeVehicle({ ...middle });
+  ctx.vehicles.push(car);
+  sprintAt(car.x, car.z, 0.3, 8);
+  assert.ok(distanceToBody(player.x, player.z, car, VEHICLE_SPECS.hatchback) > 0.3);
+});
+
+test("a sprint veers past someone standing in the way", () => {
+  const { ctx, run, player } = setup(middle.x, middle.z, middle.heading);
+  const ahead = straightLane.path.at(straightLane.path.length / 2 + 10);
+  const person = makePerson(ahead.x, ahead.z);
+  ctx.pedestrians.push(person);
+  let closest = Infinity;
+  for (let i = 0; i < 120; i += 1) {
+    run(DT, press({ moveY: 1, run: true, cameraYaw: middle.heading }));
+    closest = Math.min(closest, Math.hypot(player.x - person.x, player.z - person.z));
+  }
+  assert.ok(closest > 0.59, `${closest}`);
+  assert.ok(Math.hypot(player.x - middle.x, player.z - middle.z) > 16, "hardly slowed down");
+});
+
+test("an auto and a hatchback pull away and corner briskly", () => {
+  (["auto", "hatchback"] as const).forEach((kind) => {
+    const { run, vehicle } = setupDriving(start, kind);
+    run(1, press({ moveY: 1 }));
+    assert.ok(vehicle.speed > 9, `${kind} ${vehicle.speed.toFixed(1)} m/s after a second`);
+    run(1.5, press({ moveY: 1 }));
+    assert.ok(vehicle.speed > VEHICLE_SPECS[kind].topSpeed * 0.8, `${kind} ${vehicle.speed}`);
+    const before = vehicle.heading;
+    vehicle.speed = 11;
+    run(1, press({ moveY: 0.5, moveX: 1 }));
+    assert.ok(angleDelta(before, vehicle.heading) < -1.1, `${kind} turns a corner in a second`);
+  });
+});
+
 test("a vehicle driven nose-first into a wall can always reverse out", () => {
   let tried = 0;
   kinds.forEach((kind) => {
     const spec = VEHICLE_SPECS[kind];
-    const targets = world.buildings.filter((b) => b.width > 9 && b.id % 60 === 0).slice(0, 8);
+    const targets = world.buildings.filter((b) => b.width > 9 && b.id % 12 === 0).slice(0, 8);
     targets.forEach((building) => {
       const gap = building.depth / 2 + spec.length / 2 + 1.5;
       const x = building.x + Math.sin(building.heading) * gap;
@@ -407,9 +499,7 @@ test("vehicles stop short of people at full speed, standing still or stepping ou
         `${kind}, step out at ${trigger} m, came within ${closest.toFixed(2)} m`
       );
       assert.equal(vehicle.speed, 0);
-      const captions = events.filter((event) => event.type === "caption");
-      assert.ok(captions.length >= 1 && captions.length <= 3);
-      assert.ok(!events.some((event) => event.type === "bump"));
+      assert.ok(!events.some((event) => event.type === "bump" || event.type === "caption"));
     });
   });
 });
@@ -493,14 +583,7 @@ test("water, out of bounds and broken numbers recover on their own", () => {
   });
 });
 
-const LOOP = [
-  "spawn-kamla-park",
-  "recovery-old-city",
-  "relay-search",
-  "station-overlook",
-  "learning-pavilion",
-  "spawn-kamla-park",
-];
+const LOOP: SiteId[] = ["start", "stop-1", "stop-3", "handoff-4", "garage", "start"];
 
 /** Follows a line by steering at a point ahead and slowing for the bends it can see. */
 const autopilot = (path: Polyline, progress: number, vehicle: Vehicle): SimInput => {
@@ -513,18 +596,18 @@ const autopilot = (path: Polyline, progress: number, vehicle: Vehicle): SimInput
     const bend = Math.abs(angleDelta(here, path.at(progress + ahead).heading));
     if (bend > 0.35) limit = Math.min(limit, Math.sqrt(36 + 14 * ahead) * (bend > 1 ? 0.8 : 1.1));
   }
-  if (Math.abs(error) > 0.6) limit = Math.min(limit, 6);
+  if (Math.abs(error) > 0.6) limit = Math.min(limit, Math.abs(error) > 1.2 ? 3 : 6);
   return press({
     moveX: Math.max(-1, Math.min(1, -error * 3)),
     moveY: vehicle.speed > limit ? -1 : 1,
   });
 };
 
-test("a hatchback drives the four-district loop, parks and the player walks away", (t) => {
+test("a hatchback drives a loop of the lakefront, parks and the player walks away", (t) => {
   const route: Point2[] = [];
   LOOP.slice(1).forEach((id, i) => {
-    const from = world.anchor(LOOP[i]).roadP;
-    route.push(...world.findRoute(from, world.anchor(id).roadP));
+    const from = world.site(LOOP[i]).roadP;
+    route.push(...world.findRoute(from, world.site(id).roadP));
   });
   const points = route.filter(
     (p, i) => i === 0 || Math.hypot(p[0] - route[i - 1][0], p[1] - route[i - 1][1]) > 0.5
@@ -554,7 +637,7 @@ test("a hatchback drives the four-district loop, parks and the player walks away
       `${events.filter((event) => event.type === "bump").length} bumps`
   );
   assert.ok(progress >= path.length - 6, `stopped at ${progress.toFixed(0)} m`);
-  assert.equal(districts.size, 4);
+  assert.ok(districts.size > 1);
   assert.ok(seconds < 420);
   assert.ok(!events.some((event) => event.type === "recovered"));
   run(DT, press({ interact: true }));

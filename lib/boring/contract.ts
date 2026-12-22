@@ -36,7 +36,10 @@ export type SiteId =
   | `stall-${1 | 2 | 3 | 4 | 5 | 6}`
   | `pickup-${PickupId}`;
 
-/** A fictional kerbside stop. `roadP` is where its ring sits; `heading` faces the road. */
+/**
+ * A fictional kerbside stop. `roadP` is where its ring sits. `heading` faces the road, except at
+ * `start` and `relief-auto`, where it runs along the road for someone setting off.
+ */
 export type Site = { id: SiteId; p: Point2; roadP: Point2; heading: number };
 
 export type MissionId = "first-cup" | "find-it" | "long-run";
@@ -76,6 +79,10 @@ export type MissionView = {
   /** Logbook of the long run. */
   stamps: (0 | 1)[] | null;
   line: { who: string; text: string } | null;
+  /**
+   * While `key` is E the press goes to the job alone, so nobody gets in or out of a vehicle.
+   * Leave it null for that: the game shows its own prompt beside a vehicle.
+   */
   prompt: { key: "E" | "Q" | "F" | "T"; text: string } | null;
   props: readonly PropView[];
   open: MissionId[];

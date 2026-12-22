@@ -1,7 +1,7 @@
 import type { DistrictId } from "lib/boring/map/types";
 import { createSeededRandom } from "lib/boring/simulation/fixed-step";
 
-import { inPolygon } from "./geometry";
+import { inPolygon, Polyline } from "./geometry";
 import type { World } from "./world";
 
 export type BuildingStyle = "shop" | "house" | "apartment" | "office";
@@ -39,7 +39,7 @@ const PLANS: Record<DistrictId, DistrictPlan> = {
     width: [6, 11],
     depth: [8, 12],
     height: [5, 10],
-    gap: [0.3, 1.6],
+    gap: [0.9, 1.8],
     fill: 0.94,
     rows: 2,
     styles: ["shop", "shop", "shop", "house"],
@@ -48,9 +48,9 @@ const PLANS: Record<DistrictId, DistrictPlan> = {
     width: [9, 15],
     depth: [9, 13],
     height: [5, 11],
-    gap: [4, 13],
-    fill: 0.6,
-    rows: 1,
+    gap: [1, 4],
+    fill: 0.9,
+    rows: 2,
     styles: ["house", "house", "apartment", "shop"],
   },
   "shyamla-hills": {
@@ -76,6 +76,19 @@ const PLANS: Record<DistrictId, DistrictPlan> = {
 const pick = (random: () => number, [low, high]: Range) => low + (high - low) * random();
 
 const SETBACK = 4.2;
+/** Clear pavement around every place a job uses. */
+const SITE_ROOM = 2;
+/** Between two buildings: never a crack that someone could get wedged in. */
+const ALLEY = 0.85;
+
+/** From a point to the walls of a building; 0 inside it. */
+const distanceTo = (b: Building, x: number, z: number) => {
+  const sin = Math.sin(b.heading);
+  const cos = Math.cos(b.heading);
+  const u = (x - b.x) * cos - (z - b.z) * sin;
+  const v = (x - b.x) * sin + (z - b.z) * cos;
+  return Math.hypot(Math.max(0, Math.abs(u) - b.width / 2), Math.max(0, Math.abs(v) - b.depth / 2));
+};
 
 /** Fills street fronts with plots. The same map always gives the same city. */
 export const layoutBuildings = (world: World): Building[] => {
@@ -83,6 +96,7 @@ export const layoutBuildings = (world: World): Building[] => {
   const placed: Building[] = [];
   const cells = new Map<string, Building[]>();
   const cell = 24;
+  const closed = world.data.closures.map(({ pts, width }) => ({ path: new Polyline(pts), width }));
 
   const outline = (b: Building) => {
     const sin = Math.sin(b.heading);
@@ -107,7 +121,7 @@ export const layoutBuildings = (world: World): Building[] => {
       const ax = Math.sin(angle);
       const az = Math.cos(angle);
       const gap = Math.abs((b.x - a.x) * ax + (b.z - a.z) * az);
-      return gap > reach(a, ax, az) + reach(b, ax, az) + 0.2;
+      return gap > reach(a, ax, az) + reach(b, ax, az) + ALLEY;
     });
   };
 
@@ -119,7 +133,10 @@ export const layoutBuildings = (world: World): Building[] => {
       world.data.landmarks.some(
         (l) => l.radius && Math.hypot(l.p[0] - b.x, l.p[1] - b.z) < l.radius + reach + 2
       ) ||
-      world.data.anchors.some((a) => Math.hypot(a.p[0] - b.x, a.p[1] - b.z) < reach + 5)
+      world.data.sites.some(({ p }) => distanceTo(b, p[0], p[1]) < SITE_ROOM) ||
+      closed.some(
+        ({ path, width }) => path.project(b.x, b.z).distance < width / 2 + SETBACK + b.depth / 2
+      )
     ) {
       return false;
     }

@@ -6,7 +6,7 @@
   },
   "include": [
     "next-env.d.ts",
-    "pages/boring.tsx",
+    "pages/boring/**/*.tsx",
     "components/boring/**/*.ts",
     "components/boring/**/*.tsx",
     "lib/boring/**/*.ts",

@@ -30,7 +30,7 @@ export type Obstacles = { vehicles: Vehicle[]; pedestrians: Pedestrian[] };
 export const PEDESTRIAN_RADIUS = 0.3;
 /** The body never moves closer than this to a person. */
 const PERSON_CLEARANCE = 0.3;
-const LATERAL_GRIP = 16;
+const LATERAL_GRIP = 28;
 const OFF_ROAD_SPEED = 0.5;
 const TOLERANCE = 0.02;
 
@@ -74,7 +74,7 @@ export const applyControls = (
 
   // Wheels turn left for a positive angle, so a right turn is negative.
   const target = -clamp(turn, -1, 1) * maxSteer(spec, body.speed);
-  const quickness = target === 0 ? 14 : 9;
+  const quickness = target === 0 ? 18 : 13;
   body.steer += (target - body.steer) * (1 - Math.exp(-quickness * dt));
 
   const hold = handbrake ? 2.2 : (3 + 9 * spec.grip) * (offRoad ? 0.7 : 1);
