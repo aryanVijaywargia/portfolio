@@ -574,6 +574,7 @@ $glass: rgba(16, 18, 22, 0.72);
   button {
     min-height: 44px;
     padding: 0 1rem;
+    white-space: nowrap;
     font-weight: 600;
 
     &[aria-selected="true"] {
