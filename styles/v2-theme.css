@@ -1415,7 +1415,7 @@ html
 
 /* ---------- shared chrome on themed pages ---------- */
 
-/* The v1 monogram's crossbar is drawn from --brand-accent, defaulting to the
+/* The V in the shared header's AV mark is drawn from --brand-accent, defaulting to the
    v1 cyan. Repointing it here recolours the mark on any page carrying the v2
    markers without touching the home route. */
 [data-v2] {
