@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { gzipSync } from "node:zlib";
 
+import { Navigation } from "components/boring/game/navigation";
 import type { BhopalMapData } from "lib/boring/map/types";
 import type { WorldData } from "lib/boring/map/world-types";
 import { World } from "lib/boring/world/world";
@@ -99,11 +100,14 @@ test("the committed world is what the pinned snapshot builds, inside the size bu
 test("a road route joins the start to every landmark", async () => {
   const world = new World(JSON.parse(await readFile(runtimePath, "utf8")) as WorldData);
   const { p: start } = world.anchor("spawn-kamla-park");
-  world.data.landmarks.forEach(({ id, p }) => {
+  world.data.landmarks.forEach(({ id, p, radius }) => {
     const road = world.nearestRoad(p[0], p[1], 200);
     assert.ok(road, `${id} has no road nearby`);
     const route = world.findRoute(start, [road.x, road.z]);
     const [x, z] = route[route.length - 1];
     assert.ok(route.length > 1 && Math.hypot(x - road.x, z - road.z) < 12, `${id} is cut off`);
+    if (radius > 0) {
+      assert.equal(new Navigation(world).update(1, road.x, road.z)?.id, id, `${id} never arrives`);
+    }
   });
 });

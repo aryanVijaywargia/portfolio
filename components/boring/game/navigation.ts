@@ -3,7 +3,8 @@ import type { World } from "lib/boring/world/world";
 type Point = [number, number];
 
 const REROUTE_SECONDS = 0.8;
-const ARRIVAL_MARGIN = 16;
+/** Wide enough that the road end of every route counts as arriving. */
+const ARRIVAL_MARGIN = 22;
 
 /** GPS and sightseeing: a route to the chosen landmark, and which ones have been seen. */
 export class Navigation {
