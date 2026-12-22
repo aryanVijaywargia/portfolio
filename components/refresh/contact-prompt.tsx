@@ -54,11 +54,13 @@ export const ContactPrompt: FC = () => {
   const hasStarted = useRef(false);
   const [answers, setAnswers] = useState(EMPTY);
   const [asking, setAsking] = useState<keyof Answers | null>("name");
-  const [draft, setDraft] = useState("");
+  // One per question, so changing an earlier answer keeps the one being typed.
+  const [drafts, setDrafts] = useState(EMPTY);
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<ContactStatus>("idle");
 
   const question = QUESTIONS.find(({ field }) => field === asking);
+  const draft = question ? drafts[question.field] : "";
   const answered = QUESTIONS.filter(({ field }) => field !== asking && answers[field]);
   const firstName = answers.name.split(/\s+/)[0];
 
@@ -78,10 +80,10 @@ export const ContactPrompt: FC = () => {
     box.style.height = `${box.scrollHeight}px`;
   }, [asking, draft]);
 
-  const ask = (field: keyof Answers, from: Answers, why = "") => {
+  const ask = (field: keyof Answers, text: string, why = "") => {
     hasStarted.current = true;
     setAsking(field);
-    setDraft(from[field]);
+    setDrafts({ ...drafts, [field]: text });
     setNote(why);
     setStatus("idle");
   };
@@ -101,7 +103,7 @@ export const ContactPrompt: FC = () => {
     setAnswers(next);
     const unanswered = QUESTIONS.find(({ field }) => !next[field]);
     setAsking(unanswered?.field ?? null);
-    setDraft("");
+    setDrafts({ ...drafts, [question.field]: "" });
   };
 
   const send = async (website: FormDataEntryValue | null) => {
@@ -111,7 +113,7 @@ export const ContactPrompt: FC = () => {
     if (result.sent) {
       setStatus("success");
     } else if (result.field) {
-      ask(result.field, answers, result.reason);
+      ask(result.field, answers[result.field], result.reason);
     } else {
       setStatus("error");
       setNote(result.reason);
@@ -132,7 +134,7 @@ export const ContactPrompt: FC = () => {
 
   const startAgain = () => {
     setAnswers({ ...answers, message: "" });
-    ask("message", EMPTY);
+    ask("message", "");
   };
 
   if (status === "success") {
@@ -168,7 +170,7 @@ export const ContactPrompt: FC = () => {
     "aria-invalid": Boolean(note),
     "aria-describedby": "contact-note",
     onChange: (event: { target: { value: string } }) => {
-      setDraft(event.target.value);
+      setDrafts({ ...drafts, [question.field]: event.target.value });
       setNote("");
     },
   };
@@ -184,7 +186,7 @@ export const ContactPrompt: FC = () => {
               type="button"
               title="Change this"
               disabled={status === "sending"}
-              onClick={() => ask(past.field, answers)}
+              onClick={() => ask(past.field, drafts[past.field] || answers[past.field])}
             >
               {answers[past.field]}
             </button>

@@ -1,7 +1,9 @@
 import { useAchievementActions } from "components/achievements";
 import { CheckIcon, ArrowRightIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
 import { AnimatePresence, motion } from "framer-motion";
-import { FC, FormEvent, useEffect, useRef, useState } from "react";
+import { FC, FormEvent, useCallback, useRef, useState } from "react";
+import { useScrollGuard } from "./use-scroll-guard";
+import { useWarningDialog } from "./use-warning-dialog";
 
 export type QuizQuestion = {
   prompt: string;
@@ -76,28 +78,12 @@ export const Quiz: FC = () => {
   const quizRef = useRef<HTMLElement>(null);
   const { trackAchievementEvent } = useAchievementActions();
 
-  useEffect(() => {
-    if (phase !== "questions" || warningOpen) return undefined;
-
-    let handlingEscape = false;
-
-    const handleScroll = () => {
-      const quizTop = quizRef.current?.offsetTop;
-      if (typeof quizTop !== "number") return;
-
-      const escapeBoundary = quizTop - 300;
-      if (window.scrollY > escapeBoundary || handlingEscape) return;
-
-      handlingEscape = true;
-      window.scrollTo({ top: quizTop, behavior: "smooth" });
-      trackAchievementEvent({ type: "quiz:scroll-cheat" });
-      setWarningCount((count) => count + 1);
-      setWarningOpen(true);
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [phase, trackAchievementEvent, warningOpen]);
+  const handleEscape = useCallback(() => {
+    trackAchievementEvent({ type: "quiz:scroll-cheat" });
+    setWarningCount((count) => count + 1);
+    setWarningOpen(true);
+  }, [trackAchievementEvent]);
+  useScrollGuard(quizRef, phase === "questions" && !warningOpen, handleEscape);
 
   const scrollQuizIntoView = () => {
     window.requestAnimationFrame(() => {
@@ -107,6 +93,12 @@ export const Quiz: FC = () => {
       document.getElementById("quiz")?.scrollIntoView({ behavior, block: "start" });
     });
   };
+
+  const closeWarning = () => {
+    setWarningOpen(false);
+    scrollQuizIntoView();
+  };
+  const warningDialog = useWarningDialog(warningOpen, closeWarning);
 
   const startQuiz = () => {
     setQuestionIndex(0);
@@ -322,15 +314,14 @@ export const Quiz: FC = () => {
       <AnimatePresence>
         {warningOpen && (
           <motion.div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/85 px-5 backdrop-blur-md"
+            {...warningDialog}
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/85 px-5 outline-none backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            role="dialog"
-            aria-modal="true"
             aria-labelledby="quiz-warning-title"
-            onClick={() => setWarningOpen(false)}
+            onClick={closeWarning}
           >
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
@@ -352,7 +343,7 @@ export const Quiz: FC = () => {
               <div className="mt-9 flex flex-wrap justify-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setWarningOpen(false)}
+                  onClick={closeWarning}
                   className="rounded-md bg-cyan-500 px-7 py-3 text-sm font-semibold text-slate-950 transition-colors hfa:bg-cyan-300"
                 >
                   Ok

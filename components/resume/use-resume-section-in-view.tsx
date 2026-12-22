@@ -1,3 +1,4 @@
+import { CV } from "content/cv";
 import produce from "immer";
 import create from "zustand";
 
@@ -23,6 +24,17 @@ export type ResumeSectionInViewStore = {
   toggleSectionShowing: (id: keyof ResumeSectionInViewStore["sections"]) => void;
   showSection: (id: keyof ResumeSectionInViewStore["sections"]) => void;
 };
+
+/** Only filters that at least one entry carries, so no filter leads to an empty page. */
+export const RESUME_FILTERS = Array.from(
+  new Set([
+    "all",
+    ...[...CV.eduction, ...CV.experience, ...CV.projects, ...CV.certifications].flatMap(
+      ({ type }) => type
+    ),
+  ])
+);
+
 export const useResumeSectionInView = create<ResumeSectionInViewStore>((set) => ({
   sections: {
     intro: { showing: true, centerVisible: false, fullyVisible: false },
@@ -31,7 +43,9 @@ export const useResumeSectionInView = create<ResumeSectionInViewStore>((set) => 
     education: { showing: true, centerVisible: false, fullyVisible: false },
     capabilities: { showing: true, centerVisible: false, fullyVisible: false },
     certifications: { showing: true, centerVisible: false, fullyVisible: false },
-    references: { showing: true, centerVisible: false, fullyVisible: false },
+    ...(CV.references.length
+      ? { references: { showing: true, centerVisible: false, fullyVisible: false } }
+      : {}),
     interests: { showing: true, centerVisible: false, fullyVisible: false },
   },
   filter: "relevant",

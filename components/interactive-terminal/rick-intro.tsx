@@ -78,9 +78,13 @@ export const RickIntro: FC<RickIntroProps> = ({ onComplete }) => {
   // Keyboard skip
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key === "Enter") {
-        handleComplete();
-      }
+      if (e.key !== "Escape" && e.key !== "Enter") return;
+      // Leave the key to whatever has the focus. Escape still skips from the
+      // terminal's own buttons, one of which replays this intro.
+      const focused = document.activeElement;
+      const isFocusElsewhere = focused !== null && focused !== document.body;
+      if (isFocusElsewhere && (e.key === "Enter" || !focused.closest(".terminal-window"))) return;
+      handleComplete();
     };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);

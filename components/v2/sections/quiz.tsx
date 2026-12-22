@@ -1,7 +1,9 @@
 import { ArrowPathIcon, ArrowRightIcon, CheckIcon } from "@heroicons/react/24/outline";
 import clsx from "clsx";
-import { FC, FormEvent, useEffect, useRef, useState } from "react";
+import { FC, FormEvent, useCallback, useRef, useState } from "react";
 import { QUIZ_QUESTIONS } from "components/quiz";
+import { useScrollGuard } from "components/quiz/use-scroll-guard";
+import { useWarningDialog } from "components/quiz/use-warning-dialog";
 import { useAchievementActions } from "components/achievements";
 import { V2Eyebrow, V2Heading } from "components/v2/primitives";
 
@@ -29,25 +31,12 @@ export const V2Quiz: FC = () => {
 
   // Scrolling away mid-quiz is treated as looking up the answers: the reader
   // is pulled back to the section and told why.
-  useEffect(() => {
-    if (phase !== "questions" || warningOpen) return undefined;
-
-    let handling = false;
-    const onScroll = () => {
-      const top = sectionRef.current?.offsetTop;
-      if (typeof top !== "number") return;
-      if (window.scrollY > top - 300 || handling) return;
-
-      handling = true;
-      window.scrollTo({ top, behavior: "smooth" });
-      trackAchievementEvent({ type: "quiz:scroll-cheat" });
-      setWarningCount((count) => count + 1);
-      setWarningOpen(true);
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [phase, warningOpen, trackAchievementEvent]);
+  const handleEscape = useCallback(() => {
+    trackAchievementEvent({ type: "quiz:scroll-cheat" });
+    setWarningCount((count) => count + 1);
+    setWarningOpen(true);
+  }, [trackAchievementEvent]);
+  useScrollGuard(sectionRef, phase === "questions" && !warningOpen, handleEscape);
 
   const scrollIntoView = () => {
     window.requestAnimationFrame(() => {
@@ -57,6 +46,12 @@ export const V2Quiz: FC = () => {
       document.getElementById("quiz")?.scrollIntoView({ behavior, block: "start" });
     });
   };
+
+  const closeWarning = () => {
+    setWarningOpen(false);
+    scrollIntoView();
+  };
+  const warningDialog = useWarningDialog(warningOpen, closeWarning);
 
   const start = () => {
     setQuestionIndex(0);
@@ -246,18 +241,26 @@ export const V2Quiz: FC = () => {
       </div>
 
       {warningOpen
-        ? <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/85 px-5 backdrop-blur-md">
+        ? <div
+            {...warningDialog}
+            aria-labelledby="quiz-warning-title"
+            aria-describedby="quiz-warning-text"
+            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/85 px-5 outline-none backdrop-blur-md"
+          >
             <div className="w-full max-w-md rounded-[var(--v2-radius-md)] border border-[rgb(var(--v2-line-2))] bg-[rgb(var(--v2-surface))] p-6">
-              <p className="font-[family-name:var(--v2-font-mono)] text-[10.5px] uppercase tracking-[0.2em] text-[rgb(var(--v2-accent))]">
+              <p
+                id="quiz-warning-title"
+                className="font-[family-name:var(--v2-font-mono)] text-[10.5px] uppercase tracking-[0.2em] text-[rgb(var(--v2-accent))]"
+              >
                 Nice try
               </p>
-              <p className="mt-3 text-base text-[rgb(var(--v2-fg))]">
+              <p id="quiz-warning-text" className="mt-3 text-base text-[rgb(var(--v2-fg))]">
                 The answers are further up the page. Finish the quiz first.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => setWarningOpen(false)}
+                  onClick={closeWarning}
                   className="inline-flex items-center rounded-[var(--v2-radius-sm)] bg-[rgb(var(--v2-btn-bg))] px-5 py-2.5 text-sm font-semibold text-[rgb(var(--v2-btn-fg))]"
                 >
                   Back to the quiz

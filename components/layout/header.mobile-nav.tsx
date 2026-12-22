@@ -1,6 +1,7 @@
 import { Link } from "components/link";
 import clsx from "clsx";
 import { HEADER } from "content/layout";
+import { usePagePath } from "lib/page-path";
 import { Property } from "csstype";
 import { FC, MouseEventHandler, useCallback } from "react";
 import BorderWidth = Property.BorderWidth;
@@ -38,6 +39,7 @@ const MobileNavButton = ({
 };
 
 export const MobileNav: FC<HeaderMobileNavProps> = ({ showNav, setShowNav }) => {
+  const pagePath = usePagePath();
   const toggleNav = useCallback(() => {
     setShowNav((current) => !current);
   }, [setShowNav]);
@@ -79,7 +81,7 @@ export const MobileNav: FC<HeaderMobileNavProps> = ({ showNav, setShowNav }) => 
               return (
                 <Link
                   key={navItem.href}
-                  href={navItem.href}
+                  href={navItem.href.replace(/^\/(?=#|$)/, pagePath)}
                   className="group flex items-baseline justify-between py-2 text-gray-800 opacity-0 transition-opacity delay-200 hfa:text-sky-500 d:text-gray-300 d:hfa:text-sky-400 [.nav-active_&]:opacity-100"
                   onClick={() => setShowNav(false)}
                 >

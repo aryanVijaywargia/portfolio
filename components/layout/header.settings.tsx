@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { ThemeButton } from "components/theme-button";
 import { FC } from "react";
 import { useChatbot } from "components/_stores/chatbot-store";
+import { excuseQuizScroll } from "components/quiz/use-scroll-guard";
 import { DogIcon } from "components/icons/dog-icon";
 
 type ProfileNavProps = {
@@ -14,6 +15,7 @@ export const ProfileNav: FC<ProfileNavProps> = ({ showNav }) => {
   const requestChatbot = useChatbot((state) => state.requestChatbot);
 
   const handleOpenChatbot = () => {
+    excuseQuizScroll();
     // Scroll to terminal section
     const terminalSection = document.getElementById("terminal-section");
     if (terminalSection) {

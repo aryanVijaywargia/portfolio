@@ -40,8 +40,8 @@ export const TerminalScratchpad: FC<TerminalScratchpadProps> = ({
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (!isLoading || notes.length > 0) inputRef.current?.focus({ preventScroll: true });
-  }, [isLoading, notes.length]);
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const submitNote = async () => {
     const trimmedMessage = message.trim();
@@ -50,6 +50,11 @@ export const TerminalScratchpad: FC<TerminalScratchpadProps> = ({
     setSubmissionError("");
     setConfirmation("");
     setIsSubmitting(true);
+    // Hand the cursor back when a button did the sending, but leave touch devices
+    // alone so the keyboard does not pop up.
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
 
     try {
       const response = await fetch("/api/scratchpad", {
@@ -69,7 +74,6 @@ export const TerminalScratchpad: FC<TerminalScratchpadProps> = ({
       setSubmissionError((submitError as Error).message || "Your note could not be saved.");
     } finally {
       setIsSubmitting(false);
-      inputRef.current?.focus({ preventScroll: true });
     }
   };
 
@@ -210,7 +214,7 @@ export const TerminalScratchpad: FC<TerminalScratchpadProps> = ({
               maxLength={MAX_NOTE_LENGTH}
               rows={2}
               placeholder="Write a shared note…"
-              disabled={isSubmitting}
+              readOnly={isSubmitting}
               spellCheck={false}
               data-gramm="false"
               data-gramm_editor="false"

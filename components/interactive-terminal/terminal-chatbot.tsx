@@ -2,6 +2,7 @@
 import { FC, useState, useRef, useEffect, KeyboardEvent } from "react";
 import { useChatbot } from "components/_stores/chatbot-store";
 import { m, AnimatePresence } from "framer-motion";
+import { getRecentMessages, MAX_MESSAGE_LENGTH } from "lib/chat/history";
 import { getMusicRequestKind } from "lib/music/radio-stations";
 import type { MusicRequestKind, RadioStation } from "lib/music/radio-stations";
 
@@ -63,6 +64,11 @@ export const TerminalChatbot: FC<TerminalChatbotProps> = ({
     addMessage({ role: "user", content: content.trim() });
     onMessageSent?.(content.trim());
     setInput("");
+    // Hand the cursor back when a button did the sending, but leave touch devices
+    // alone so the keyboard does not pop up.
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
 
     const musicRequestKind = getMusicRequestKind(content);
     if (musicRequestKind) {
@@ -81,10 +87,7 @@ export const TerminalChatbot: FC<TerminalChatbotProps> = ({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: [...messages, { role: "user", content: content.trim() }].map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
+          messages: getRecentMessages([...messages, { role: "user", content: content.trim() }]),
           ...(puzzleToken ? { puzzleToken } : {}),
         }),
       });
@@ -96,7 +99,7 @@ export const TerminalChatbot: FC<TerminalChatbotProps> = ({
       if (data.error) {
         addMessage({ role: "assistant", content: data.error });
       } else {
-        addMessage({ role: "assistant", content: data.message });
+        addMessage({ role: "assistant", content: data.message?.trim() || "*tilts head* ...woof?" });
       }
     } catch (error) {
       addMessage({
@@ -226,8 +229,9 @@ export const TerminalChatbot: FC<TerminalChatbotProps> = ({
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Ask Byte something..."
-            disabled={isLoading}
-            className="flex-1 bg-transparent text-[16px] text-[#383a42] placeholder-[#94a3b8] caret-[#383a42] outline-none disabled:opacity-60 dark:text-[#D4D4D4] dark:placeholder-[#6A6A6A] dark:caret-[#D4D4D4] sm:text-[13px]"
+            maxLength={MAX_MESSAGE_LENGTH}
+            readOnly={isLoading}
+            className="flex-1 bg-transparent text-[16px] text-[#383a42] placeholder-[#94a3b8] caret-[#383a42] outline-none read-only:opacity-60 dark:text-[#D4D4D4] dark:placeholder-[#6A6A6A] dark:caret-[#D4D4D4] sm:text-[13px]"
             spellCheck={false}
             autoComplete="off"
             autoCapitalize="off"

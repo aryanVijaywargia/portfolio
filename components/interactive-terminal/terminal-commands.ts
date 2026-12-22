@@ -240,7 +240,10 @@ export function isSpecialCommand(cmd: string): boolean {
 
 export function getCommandOutput(cmd: string): CommandOutput[] | null {
   const normalizedCmd = cmd.toLowerCase().trim();
-  return COMMANDS[normalizedCmd] || null;
+  // Own keys only, so `constructor` and friends are unknown commands.
+  return Object.prototype.hasOwnProperty.call(COMMANDS, normalizedCmd)
+    ? COMMANDS[normalizedCmd]
+    : null;
 }
 
 export function escapeHtml(value: string): string {

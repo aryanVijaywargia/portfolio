@@ -2,22 +2,23 @@ import clsx from "clsx";
 
 import { HEADER } from "content/layout";
 import { useRouter } from "next/router";
-import { pagePathFromAsPath } from "lib/page-path";
+import { usePagePath } from "lib/page-path";
 import { FC, useState, useEffect, useRef, useCallback } from "react";
 
 export const DesktopNav: FC = () => {
   const router = useRouter();
+  const pagePath = usePagePath();
   const [activeSection, setActiveSection] = useState<string>("");
   const scrollingRef = useRef(false);
 
   useEffect(() => {
-    const sectionIds = ["about", "experience", "portfolio", "contact"];
-    const currentPath = pagePathFromAsPath(router.asPath);
-
-    if (currentPath !== "/") {
-      setActiveSection(currentPath);
+    // The resume has an #experience of its own, so only the home pages are tracked.
+    if (pagePath !== "/" && pagePath !== "/graphite") {
+      setActiveSection(pagePath);
       return;
     }
+
+    const sectionIds = ["about", "experience", "portfolio", "contact"];
 
     let lastSection = "";
     let frameId: number | null = null;
@@ -51,7 +52,7 @@ export const DesktopNav: FC = () => {
         }
       }
 
-      const next = bestId ? `/#${bestId}` : "";
+      const next = bestId ? `${pagePath}#${bestId}` : "";
       if (next !== lastSection) {
         lastSection = next;
         setActiveSection(next);
@@ -59,7 +60,7 @@ export const DesktopNav: FC = () => {
         // or asking the browser to jump to the matching anchor. Updating the hash
         // through Next/router while the user is manually scrolling can trigger the
         // browser's native anchor scroll and yank the viewport to the section start.
-        const targetUrl = next || "/";
+        const targetUrl = next || pagePath;
         if (window.location.pathname + window.location.hash !== targetUrl) {
           window.history.replaceState(window.history.state, "", targetUrl);
         }
@@ -80,13 +81,13 @@ export const DesktopNav: FC = () => {
       window.removeEventListener("resize", schedule);
       if (frameId !== null) cancelAnimationFrame(frameId);
     };
-  }, [router, router.asPath]);
+  }, [pagePath, router.asPath]);
 
   const handleNavClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (href.startsWith("/#")) {
+    if (href.startsWith(`${pagePath}#`)) {
       e.preventDefault();
       e.stopPropagation();
-      const sectionId = href.replace("/#", "");
+      const sectionId = href.replace(`${pagePath}#`, "");
       const element = document.getElementById(sectionId);
       if (element) {
         // Set active immediately for instant visual feedback
@@ -121,23 +122,21 @@ export const DesktopNav: FC = () => {
         requestAnimationFrame(step);
       }
     }
-  }, [router]);
+  }, [pagePath, router]);
 
   return (
     <nav className="sm:scrollbar-none header-nav group relative isolate mt-auto hidden h-full items-center justify-center gap-3 overflow-visible px-2 md:flex">
       {HEADER.nav
         .filter(({ desktop }) => desktop)
         .map((link, i) => {
-          const isHashLink = link.href.startsWith("/#");
-          const isActive = isHashLink
-            ? activeSection === link.href
-            : activeSection === link.href || pagePathFromAsPath(router.asPath) === link.href;
+          const href = link.href.replace(/^\/#/, `${pagePath}#`);
+          const isActive = activeSection === href || pagePath === href;
           const Icon = link.Icon;
           return (
             <a
               key={link.href + link.title + i}
-              href={link.href}
-              onClick={(e) => handleNavClick(e, link.href)}
+              href={href}
+              onClick={(e) => handleNavClick(e, href)}
               className={clsx(
                 "group/nav relative flex h-10 min-w-[2.5rem] items-center justify-center rounded-full outline-none",
                 "transition-[background-color,box-shadow,padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",

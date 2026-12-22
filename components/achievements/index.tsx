@@ -313,7 +313,8 @@ const getCategoryAccent = (category: AchievementCategory) => {
 
 export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [progress, setProgress] = useState<AchievementProgress>(DEFAULT_PROGRESS);
-  const [latestAchievementId, setLatestAchievementId] = useState<AchievementId | null>(null);
+  const [toastQueue, setToastQueue] = useState<AchievementId[]>([]);
+  const latestAchievementId = toastQueue[0] ?? null;
   const [hasHydrated, setHasHydrated] = useState(false);
   const previousUnlockedIdsRef = useRef<AchievementId[]>(DEFAULT_PROGRESS.unlockedIds);
   const repoUrl = "https://github.com/aryanVijaywargia/portfolio";
@@ -365,13 +366,13 @@ export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     if (!newUnlocks.length) return;
 
-    setLatestAchievementId(newUnlocks[newUnlocks.length - 1] ?? null);
+    setToastQueue((queue) => [...queue, ...newUnlocks]);
   }, [hasHydrated, progress.unlockedIds]);
 
   useEffect(() => {
     if (!latestAchievementId) return;
 
-    const timeoutId = window.setTimeout(() => setLatestAchievementId(null), 4800);
+    const timeoutId = window.setTimeout(() => setToastQueue((queue) => queue.slice(1)), 4800);
     return () => window.clearTimeout(timeoutId);
   }, [latestAchievementId]);
 
@@ -396,7 +397,7 @@ export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const resetAchievements = useCallback(() => {
     previousUnlockedIdsRef.current = [];
-    setLatestAchievementId(null);
+    setToastQueue([]);
     setProgress(DEFAULT_PROGRESS);
 
     if (typeof window !== "undefined") {
@@ -409,7 +410,8 @@ export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const devtoolsThreshold = 160;
+    const devtoolsHeightThreshold = 160;
+    const devtoolsWidthThreshold = 60;
     const logoUrl = `${window.location.origin}/logo.svg`;
     let hasDetectedOpen = false;
 
@@ -457,8 +459,14 @@ export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ c
     logDevtoolsBanner();
 
     const detectDevtools = () => {
-      const widthOpen = window.outerWidth - window.innerWidth > devtoolsThreshold;
-      const heightOpen = window.outerHeight - window.innerHeight > devtoolsThreshold;
+      const { outerWidth, outerHeight, innerWidth, innerHeight } = window;
+      // Browser zoom shrinks both inner sizes by the same ratio, docked devtools only
+      // one of them, so the axis that lost less gives the zoom. Side by side that is the
+      // height, which also hides the toolbar: a page without devtools comes out at or
+      // below 0 across, hence the lower threshold there.
+      const zoom = Math.min(outerWidth / innerWidth, outerHeight / innerHeight);
+      const widthOpen = outerWidth - innerWidth * zoom > devtoolsWidthThreshold;
+      const heightOpen = outerHeight - innerHeight * zoom > devtoolsHeightThreshold;
       const isOpen = widthOpen || heightOpen;
 
       if (isOpen && !hasDetectedOpen) {
@@ -537,7 +545,7 @@ const AchievementToasts: React.FC<{ latestAchievementId: AchievementId | null }>
         isCheatAchievement ? "md:max-w-2xl" : "md:max-w-sm"
       )}
     >
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {achievement && latestAchievementId && accent && Icon && (
           <m.div
             key={latestAchievementId}

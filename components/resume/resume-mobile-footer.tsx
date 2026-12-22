@@ -3,7 +3,7 @@ import { SiGithub } from "@react-icons/all-files/si/SiGithub";
 import { SiLinkedin } from "@react-icons/all-files/si/SiLinkedin";
 import { Link } from "components/link";
 import clsx from "clsx";
-import { useResumeSectionInView } from "components/resume/use-resume-section-in-view";
+import { RESUME_FILTERS, useResumeSectionInView } from "components/resume/use-resume-section-in-view";
 import { useState } from "react";
 import { scrollToY } from "utils/scroll-to";
 
@@ -29,7 +29,7 @@ export const ResumeFooter = () => {
         <div className="absolute left-1/2 top-0 h-6 w-12 -translate-x-1/2 rounded-bl-full rounded-br-full border-b border-l border-r border-gray-900/10" />
       </div>
       <button
-        className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full border border-gray-100 bg-gray-50 p-3 text-gray-600 drop-shadow-md hf:text-gray-900 hf:drop-shadow"
+        className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full border border-gray-100 bg-gray-50 p-3 text-gray-600 drop-shadow-md hf:text-gray-900 hf:drop-shadow d:hf:text-gray-100"
         type="button"
         onClick={() => setActive((current) => !current)}
       >
@@ -48,17 +48,7 @@ export const ResumeFooter = () => {
         <section className="spacing-2">
           <div className="text-[13px] font-medium text-gray-700 d:text-gray-300">Filter view:</div>
           <nav className="flex flex-wrap gap-1.5">
-            {(
-              [
-                "all",
-                "relevant",
-                "web / tech dev",
-                "management",
-                // "tech support",
-                "entrepreneurial",
-                "restaurant",
-              ] as const
-            ).map((type) => (
+            {RESUME_FILTERS.map((type) => (
               <button
                 key={type}
                 type="button"
@@ -108,7 +98,7 @@ export const ResumeFooter = () => {
               <SiLinkedin className="h-4 w-4" />
             </Link>
           </nav>
-          <h5 className="ml-1 text-[13px] text-gray-500 d:text-gray-400">Agartala, India</h5>
+          <h5 className="ml-1 text-[13px] text-gray-500 d:text-gray-400">India</h5>
         </section>
       </section>
     </footer>

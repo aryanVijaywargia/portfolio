@@ -30,6 +30,8 @@ export const V2Timeline: FC = () => {
   const { trackAchievementEvent } = useAchievementActions();
   const [selected, setSelected] = useState(ORDER[0] ?? "");
   const [autoAdvance, setAutoAdvance] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
   const handleSelect = useCallback((year: string, index: number) => {
     setAutoAdvance(false);
@@ -60,8 +62,14 @@ export const V2Timeline: FC = () => {
     [selected, autoAdvance, inView]
   );
 
-  // Resume drifting once the reader has been idle for a while.
-  useDebouncedEffect(() => setAutoAdvance(true), RESUME_AUTO_MS, [autoAdvance]);
+  // Resume drifting once the reader has left the rail and been idle for a while.
+  useDebouncedEffect(
+    () => {
+      if (!isHovered && !isFocused) setAutoAdvance(true);
+    },
+    RESUME_AUTO_MS,
+    [selected, autoAdvance, isHovered, isFocused]
+  );
 
   return (
     <div
@@ -69,7 +77,17 @@ export const V2Timeline: FC = () => {
       data-screen-label="Timeline"
       className="mt-12 scroll-mt-24 border-t border-[rgb(var(--v2-line))] pt-9"
     >
-      <div ref={scrollRef} className="v2-scrollbar-none flex h-[340px] overflow-x-auto px-6 py-4">
+      <div
+        ref={scrollRef}
+        className="v2-scrollbar-none flex h-[340px] overflow-x-auto px-6 py-4"
+        onPointerEnter={() => {
+          setAutoAdvance(false);
+          setIsHovered(true);
+        }}
+        onPointerLeave={() => setIsHovered(false)}
+        onFocus={({ target }) => setIsFocused(target.matches(":focus-visible"))}
+        onBlur={() => setIsFocused(false)}
+      >
         {YEARS.map(([year, events], yearIndex) => (
           <div key={year} className="relative">
             <header className="absolute left-0 -translate-x-1/2 select-none font-[family-name:var(--v2-font-mono)] text-[11px] text-[rgb(var(--v2-fg-4))]">

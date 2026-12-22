@@ -23,10 +23,14 @@ export const ResumeSectionDateEvents = ({
           {organization
             ? <>
                 <span className="font-semibold text-gray-600 d:text-gray-400">{organization}</span>
-                <span className="select-none text-sm text-gray-300 print:!text-gray-500">-</span>
+                {city || country
+                  ? <span className="select-none text-sm text-gray-300 print:!text-gray-500">
+                      -
+                    </span>
+                  : null}
               </>
             : null}
-          <span className="text-gray-400/80 print:!text-gray-500">
+          <span className="text-gray-400 d:text-gray-400/80 print:!text-gray-500">
             {city && country
               ? <>
                   <span className="hidden sm:inline print:!inline">{city},</span> {country}
