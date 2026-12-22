@@ -46,7 +46,6 @@
     "react-use": "^17.4.0",
     "rimraf": "^5.0.1",
     "short-uuid": "^4.2.0",
-    "twitter-api-sdk": "^1.1.0",
     "zod": "^3.20.2",
     "zustand": "^4.1.1"
   },
