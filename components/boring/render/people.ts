@@ -4,20 +4,7 @@ import { PEDESTRIAN_POOL_SIZE } from "lib/boring/sim/pedestrians";
 import type { Gesture, Pedestrian, Player } from "lib/boring/sim/types";
 
 import { FigureBatch, figureMaterial } from "./people/figure";
-import {
-  ARYAN,
-  BODY,
-  forearmGeometry,
-  keyGeometry,
-  legGeometry,
-  lookOf,
-  OUTFITS,
-  palmsGeometry,
-  phoneGeometry,
-  upperArmGeometry,
-  type Look,
-  type OutfitId,
-} from "./people/wardrobe";
+import { ARYAN, BODY, forearmGeometry, keyGeometry, legGeometry, lookOf, OUTFITS, palmsGeometry, phoneGeometry, upperArmGeometry, type Look, type OutfitId } from "./people/wardrobe";
 import { PALETTE } from "./toon";
 
 export type PeopleHandle = {

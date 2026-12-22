@@ -96,7 +96,9 @@ export class Polyline {
     const high = Math.max(from, to);
     const start = this.at(low);
     const end = this.at(high);
-    const inner = this.pts.filter((_, i) => this.starts[i] > low + 0.01 && this.starts[i] < high - 0.01);
+    const inner = this.pts.filter(
+      (_, i) => this.starts[i] > low + 0.01 && this.starts[i] < high - 0.01
+    );
     const result: Point2[] = [[start.x, start.z], ...inner, [end.x, end.z]];
     return from <= to ? result : result.reverse();
   }
@@ -127,8 +129,16 @@ export class SegmentGrid<T> {
     const segment = { ax: a[0], az: a[1], bx: b[0], bz: b[1], value };
     this.segments.push(segment);
     const { size } = this;
-    for (let i = Math.floor(Math.min(a[0], b[0]) / size); i <= Math.floor(Math.max(a[0], b[0]) / size); i += 1) {
-      for (let j = Math.floor(Math.min(a[1], b[1]) / size); j <= Math.floor(Math.max(a[1], b[1]) / size); j += 1) {
+    for (
+      let i = Math.floor(Math.min(a[0], b[0]) / size);
+      i <= Math.floor(Math.max(a[0], b[0]) / size);
+      i += 1
+    ) {
+      for (
+        let j = Math.floor(Math.min(a[1], b[1]) / size);
+        j <= Math.floor(Math.max(a[1], b[1]) / size);
+        j += 1
+      ) {
         const key = this.key(i, j);
         const list = this.cells.get(key);
         if (list) list.push(segment);
@@ -137,7 +147,12 @@ export class SegmentGrid<T> {
     }
   }
 
-  visit(x: number, z: number, r: number, visitor: (ax: number, az: number, bx: number, bz: number) => void) {
+  visit(
+    x: number,
+    z: number,
+    r: number,
+    visitor: (ax: number, az: number, bx: number, bz: number) => void
+  ) {
     this.each(x, z, r, (s) => visitor(s.ax, s.az, s.bx, s.bz));
   }
 
@@ -162,7 +177,8 @@ export class SegmentGrid<T> {
           best = { value: s.value, distance, x: near.x, z: near.z };
         }
       });
-      if (best || r >= maxDistance) return best as { value: T; distance: number; x: number; z: number } | null;
+      if (best || r >= maxDistance)
+        return best as { value: T; distance: number; x: number; z: number } | null;
     }
   }
 

@@ -573,6 +573,15 @@ export const Terminal: FC<TerminalProps> = ({
           );
           return;
 
+        case "boring": {
+          const url = `${window.location.origin}/boring`;
+          addLine("", undefined, 0);
+          addLine("Your ride is ready. Open this link to play:", "info", 80);
+          addLine(`<a href="${url}" class="terminal-link">${url}</a>`, undefined, 160);
+          addLine("", undefined, 240);
+          return;
+        }
+
         case "whois":
           addLine("", undefined, 0);
           addLine("Loading Aryan profile video...", "info", 80);
@@ -677,7 +686,8 @@ export const Terminal: FC<TerminalProps> = ({
       return;
     }
 
-    if (e.key === "Tab") {
+    // With nothing to complete, or Shift held, Tab moves focus, so printed links can be reached.
+    if (e.key === "Tab" && currentInput && !e.shiftKey) {
       e.preventDefault();
       handleTabComplete();
     } else if (e.key === "Enter") {

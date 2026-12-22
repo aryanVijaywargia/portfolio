@@ -1,141 +1,137 @@
+import type { SimInput } from "lib/boring/sim/types";
+
+/** One-shot actions. Movement is read as axes instead. */
 export type GameAction =
   | "interact"
   | "namaste"
+  | "recover"
   | "pause"
   | "camera-left"
   | "camera-right"
-  | "camera-zoom-in"
-  | "camera-zoom-out"
-  | "confirm"
-  | "back"
-  | "recover";
+  | "zoom-in"
+  | "zoom-out";
 
-export type GameInputState = {
-  moveX: number;
-  moveY: number;
-  accelerate: boolean;
-  brake: boolean;
-  boost: boolean;
-};
-
-export const EMPTY_GAME_INPUT: GameInputState = {
-  moveX: 0,
-  moveY: 0,
-  accelerate: false,
-  brake: false,
-  boost: false,
-};
-
-/** Adapter contract for future Gamepad/controller polling without leaking raw button codes. */
-export type GameInputAdapter = {
-  connect: (controller: GameInputController) => void;
-  disconnect: () => void;
-};
-
-const KEY_TO_ACTION: Record<string, GameAction | undefined> = {
+export const KEY_ACTIONS: Record<string, GameAction | undefined> = {
   KeyE: "interact",
-  Enter: "confirm",
+  Enter: "interact",
   KeyN: "namaste",
+  KeyR: "recover",
   KeyP: "pause",
   Escape: "pause",
   KeyQ: "camera-left",
-  KeyR: "camera-right",
-  Equal: "camera-zoom-in",
-  Minus: "camera-zoom-out",
-  Backspace: "recover",
+  KeyC: "camera-right",
+  Equal: "zoom-in",
+  NumpadAdd: "zoom-in",
+  Minus: "zoom-out",
+  NumpadSubtract: "zoom-out",
 };
 
-const isEditableTarget = (target: EventTarget | null) => {
-  if (!(target instanceof HTMLElement)) return false;
-  return Boolean(
-    target.closest("input, textarea, select, button, a, [contenteditable='true'], [role='dialog']")
-  );
+const AXES: Record<string, [x: number, y: number] | undefined> = {
+  KeyW: [0, 1],
+  ArrowUp: [0, 1],
+  KeyS: [0, -1],
+  ArrowDown: [0, -1],
+  KeyA: [-1, 0],
+  ArrowLeft: [-1, 0],
+  KeyD: [1, 0],
+  ArrowRight: [1, 0],
 };
 
-export class GameInputController {
-  readonly state: GameInputState = { ...EMPTY_GAME_INPUT };
-  private pressed = new Set<string>();
-  private listeners = new Set<(action: GameAction) => void>();
-  private attached = false;
+const HOLDS = ["ShiftLeft", "ShiftRight", "Space"];
 
-  subscribe(listener: (action: GameAction) => void) {
-    this.listeners.add(listener);
+/**
+ * A touch pad, gamepad or test drives the game through this: axes and holds are state, and
+ * actions go through `InputController.trigger`.
+ */
+export type AnalogInput = { moveX: number; moveY: number; run: boolean; handbrake: boolean };
+
+const IDLE: AnalogInput = { moveX: 0, moveY: 0, run: false, handbrake: false };
+
+const clamp = (value: number) => Math.max(-1, Math.min(1, value));
+
+export class InputController {
+  /** Written by touch and controller adapters, and added to the keyboard. */
+  readonly analog: AnalogInput = { ...IDLE };
+  enabled = false;
+  private readonly held = new Set<string>();
+  private readonly pending = new Set<GameAction>();
+  private listener: ((action: GameAction) => void) | null = null;
+
+  /** `onAction` hears every action; the simulation reads its own through `sample`. */
+  attach(onAction: (action: GameAction) => void) {
+    this.listener = onAction;
+    window.addEventListener("keydown", this.onKeyDown);
+    window.addEventListener("keyup", this.onKeyUp);
+    window.addEventListener("blur", this.reset);
     return () => {
-      this.listeners.delete(listener);
+      window.removeEventListener("keydown", this.onKeyDown);
+      window.removeEventListener("keyup", this.onKeyUp);
+      window.removeEventListener("blur", this.reset);
+      this.listener = null;
+      this.reset();
     };
   }
 
-  attach() {
-    if (this.attached || typeof window === "undefined") return;
-    this.attached = true;
-    window.addEventListener("keydown", this.onKeyDown, { passive: false });
-    window.addEventListener("keyup", this.onKeyUp);
-    window.addEventListener("blur", this.reset);
-  }
-
-  detach() {
-    if (!this.attached || typeof window === "undefined") return;
-    this.attached = false;
-    window.removeEventListener("keydown", this.onKeyDown);
-    window.removeEventListener("keyup", this.onKeyUp);
-    window.removeEventListener("blur", this.reset);
-    this.reset();
-  }
-
-  setTouchControl(control: "left" | "right" | "forward" | "backward" | "boost", active: boolean) {
-    this.pressed[active ? "add" : "delete"](`touch:${control}`);
-    this.syncAxes();
-  }
-
-  applyAdapterState(state: Partial<GameInputState>) {
-    Object.assign(this.state, state);
-  }
-
   trigger(action: GameAction) {
-    this.listeners.forEach((listener) => listener(action));
+    if (this.enabled) this.pending.add(action);
+    this.listener?.(action);
   }
 
   reset = () => {
-    this.pressed.clear();
-    Object.assign(this.state, EMPTY_GAME_INPUT);
+    this.held.clear();
+    this.pending.clear();
+    Object.assign(this.analog, IDLE);
   };
 
+  /** Input for one simulation step. One-shot actions are handed out once. */
+  sample(cameraYaw: number): SimInput {
+    const { analog, pending } = this;
+    let moveX = analog.moveX;
+    let moveY = analog.moveY;
+    this.held.forEach((code) => {
+      const axis = AXES[code];
+      if (axis) {
+        moveX += axis[0];
+        moveY += axis[1];
+      }
+    });
+    const input: SimInput = {
+      moveX: clamp(moveX),
+      moveY: clamp(moveY),
+      run: analog.run || this.held.has("ShiftLeft") || this.held.has("ShiftRight"),
+      handbrake: analog.handbrake || this.held.has("Space"),
+      interact: pending.has("interact"),
+      namaste: pending.has("namaste"),
+      recover: pending.has("recover"),
+      cameraYaw,
+    };
+    pending.clear();
+    return input;
+  }
+
   private onKeyDown = (event: KeyboardEvent) => {
-    if (isEditableTarget(event.target) && event.code !== "Escape") return;
-    const movementKey = [
-      "KeyW",
-      "KeyA",
-      "KeyS",
-      "KeyD",
-      "ArrowUp",
-      "ArrowLeft",
-      "ArrowDown",
-      "ArrowRight",
-      "ShiftLeft",
-      "ShiftRight",
-    ].includes(event.code);
-    const action = KEY_TO_ACTION[event.code];
-    if (movementKey || action) event.preventDefault();
-    this.pressed.add(event.code);
-    this.syncAxes();
-    if (action && !event.repeat) this.trigger(action);
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+    const action = KEY_ACTIONS[event.code];
+    if (action === "pause") {
+      event.preventDefault();
+      if (!event.repeat) this.trigger(action);
+      return;
+    }
+    // A focused button keeps Enter and Space; everything else still plays the game.
+    const presses = event.code === "Enter" || event.code === "Space";
+    if (!this.enabled || (presses && target?.closest("button, a"))) return;
+    if (action) {
+      event.preventDefault();
+      if (!event.repeat) this.trigger(action);
+    } else if (AXES[event.code] || HOLDS.includes(event.code)) {
+      event.preventDefault();
+      this.held.add(event.code);
+    }
   };
 
   private onKeyUp = (event: KeyboardEvent) => {
-    this.pressed.delete(event.code);
-    this.syncAxes();
+    this.held.delete(event.code);
   };
-
-  private syncAxes() {
-    const has = (...keys: string[]) => keys.some((key) => this.pressed.has(key));
-    this.state.moveX =
-      Number(has("KeyD", "ArrowRight", "touch:right")) -
-      Number(has("KeyA", "ArrowLeft", "touch:left"));
-    this.state.moveY =
-      Number(has("KeyW", "ArrowUp", "touch:forward")) -
-      Number(has("KeyS", "ArrowDown", "touch:backward"));
-    this.state.accelerate = has("KeyW", "ArrowUp", "touch:forward");
-    this.state.brake = has("KeyS", "ArrowDown", "touch:backward");
-    this.state.boost = has("ShiftLeft", "ShiftRight", "touch:boost");
-  }
 }

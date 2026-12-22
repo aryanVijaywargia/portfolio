@@ -33,6 +33,7 @@ export const COMMANDS: Record<string, CommandOutput[]> = {
     { text: '<span class="command">chatbot</span>        Launch Byte, the AI companion' },
     { text: '<span class="command">radio</span>          Tune into my current rotation' },
     { text: '<span class="command">scratchpad</span>     Leave a note for the next visitor' },
+    { text: '<span class="command">boring</span>         Drive around a tiny Bhopal in 3D' },
     { text: '<span class="command">clear</span>          Clear terminal' },
     { text: '<span class="command">help</span>           Show this help message' },
     { text: "" },
@@ -217,12 +218,14 @@ export const SPECIAL_COMMANDS = [
   "game",
   "typetest",
   "email",
+  "boring",
 ];
 
 // Commands surfaced by tab completion and typo suggestions. Hidden commands
 // (sudo, email) stay out so the easter eggs remain easter eggs.
 export const AUTOCOMPLETE_COMMANDS = [
   "achievements",
+  "boring",
   "chatbot",
   "radio",
   "scratchpad",

@@ -2,17 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { Pedestrian, VehicleKind } from "./types";
-import {
-  applyControls,
-  bodyShape,
-  distanceToBody,
-  integrate,
-  maxSteer,
-  pathToPerson,
-  yawRate,
-  type DriveControl,
-  type VehicleBody,
-} from "./vehicle-dynamics";
+import { applyControls, bodyShape, distanceToBody, integrate, maxSteer, pathToPerson, yawRate, type DriveControl, type VehicleBody } from "./vehicle-dynamics";
 import { VEHICLE_SPECS } from "./vehicle-specs";
 
 const DT = 1 / 60;

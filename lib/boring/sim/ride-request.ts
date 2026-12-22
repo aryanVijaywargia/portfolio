@@ -2,17 +2,7 @@ import { hashSeed } from "lib/boring/simulation/fixed-step";
 import { angleDelta } from "lib/boring/world/geometry";
 
 import { PLACES, RIDE_LINES, RIDE_NAMES, type RideLine } from "./ride-request/lines";
-import type {
-  Pedestrian,
-  PedestrianApi,
-  RidePhase,
-  RideRequestApi,
-  SimContext,
-  SimInput,
-  TrafficApi,
-  Vehicle,
-  VehicleKind,
-} from "./types";
+import type { Pedestrian, PedestrianApi, RidePhase, RideRequestApi, SimContext, SimInput, TrafficApi, Vehicle, VehicleKind } from "./types";
 import { VEHICLE_SPECS } from "./vehicle-specs";
 
 const CLAIM = "ride-request";

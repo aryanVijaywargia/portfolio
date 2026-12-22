@@ -3,19 +3,7 @@ import { SIDEWALK_WIDTH, type Pose, type World } from "lib/boring/world/world";
 
 import { findSafeExit, type ExitPose } from "./safe-exit";
 import type { Player, PlayerMode, SimContext, SimInput, Vehicle } from "./types";
-import {
-  applyControls,
-  approach,
-  bodyFits,
-  BodySweeper,
-  distanceToBody,
-  isWet,
-  pathToPerson,
-  resolveVehicles,
-  yawRate,
-  type Obstacles,
-  type VehicleBody,
-} from "./vehicle-dynamics";
+import { applyControls, approach, bodyFits, BodySweeper, distanceToBody, isWet, pathToPerson, resolveVehicles, yawRate, type Obstacles, type VehicleBody } from "./vehicle-dynamics";
 import { VEHICLE_SPECS, type VehicleSpec } from "./vehicle-specs";
 
 export const WALK_SPEED = 2.2;

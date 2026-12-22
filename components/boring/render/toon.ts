@@ -106,7 +106,12 @@ export class ToonBuilder {
     transform?: Transform,
     outline?: number
   ) {
-    return this.add(new THREE.CylinderGeometry(top, bottom, height, sides), color, transform, outline);
+    return this.add(
+      new THREE.CylinderGeometry(top, bottom, height, sides),
+      color,
+      transform,
+      outline
+    );
   }
 
   dome(radius: number, color: string, transform?: Transform, outline?: number) {
@@ -138,7 +143,9 @@ export class ToonBuilder {
       `${points[i].toFixed(3)},${points[i + 1].toFixed(3)},${points[i + 2].toFixed(3)}`;
     for (let i = 0; i < points.length; i += 3) {
       const corner = key(i);
-      const face = `${corner}|${normals[i].toFixed(2)},${normals[i + 1].toFixed(2)},${normals[i + 2].toFixed(2)}`;
+      const face = `${corner}|${normals[i].toFixed(2)},${normals[i + 1].toFixed(2)},${normals[
+        i + 2
+      ].toFixed(2)}`;
       if (seen.has(face)) continue;
       seen.add(face);
       const sum = corners.get(corner) ?? new THREE.Vector3();

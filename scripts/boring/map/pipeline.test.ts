@@ -4,18 +4,15 @@ import test from "node:test";
 import { gzipSync } from "node:zlib";
 
 import type { BhopalMapData } from "lib/boring/map/types";
+import type { WorldData } from "lib/boring/map/world-types";
+import { World } from "lib/boring/world/world";
 
 import { BHOPAL_MAP_CONFIG, LANDMARK_CONFIG } from "./bhopal.config";
-import {
-  buildBhopalMap,
-  projectCoordinate,
-  sha256,
-  validateBhopalMap,
-  type OsmSnapshot,
-} from "./pipeline";
+import { buildBhopalMap, projectCoordinate, sha256, validateBhopalMap, type OsmSnapshot } from "./pipeline";
+import { buildWorld } from "./world";
 
 const sourcePath = new URL("../../../data/boring/map/bhopal-central.osm.json", import.meta.url);
-const runtimePath = new URL("../../../public/game/maps/bhopal-v1.json", import.meta.url);
+const runtimePath = new URL("../../../public/game/maps/bhopal-v2.json", import.meta.url);
 
 const connectedNodeIds = (map: BhopalMapData, startId: string) => {
   const adjacency = new Map(map.vehicleGraph.nodes.map((node) => [node.id, [] as string[]]));
@@ -86,7 +83,27 @@ test("the pinned snapshot builds deterministic, licensed, connected map output",
   assert.ok(reachable.size / first.vehicleGraph.nodes.length > 0.9);
 });
 
-test("the committed runtime payload remains inside the two MiB gzip budget", async () => {
-  const runtime = await readFile(runtimePath);
+test("the committed world is what the pinned snapshot builds, inside the size budget", async () => {
+  const source = await readFile(sourcePath);
+  const snapshot = JSON.parse(source.toString("utf8")) as OsmSnapshot;
+  const generatedAt = snapshot.osm3s?.timestamp_osm_base ?? "pinned-source";
+  const world = buildWorld(buildBhopalMap(snapshot, sha256(source), generatedAt));
+  const runtime = await readFile(runtimePath, "utf8");
+  assert.ok(
+    runtime === `${JSON.stringify(world)}\n`,
+    "run pnpm game:map:build and commit the result"
+  );
   assert.ok(gzipSync(runtime).byteLength <= 2 * 1024 * 1024);
+});
+
+test("a road route joins the start to every landmark", async () => {
+  const world = new World(JSON.parse(await readFile(runtimePath, "utf8")) as WorldData);
+  const { p: start } = world.anchor("spawn-kamla-park");
+  world.data.landmarks.forEach(({ id, p }) => {
+    const road = world.nearestRoad(p[0], p[1], 200);
+    assert.ok(road, `${id} has no road nearby`);
+    const route = world.findRoute(start, [road.x, road.z]);
+    const [x, z] = route[route.length - 1];
+    assert.ok(route.length > 1 && Math.hypot(x - road.x, z - road.z) < 12, `${id} is cut off`);
+  });
 });

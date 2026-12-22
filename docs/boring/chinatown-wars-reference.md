@@ -170,9 +170,9 @@ links remain available as semantic HTML.
 | Interact / enter / exit | E or Enter | context button | A |
 | Namaste | N | context gesture button | X |
 | Pause / PDA | Esc or P | persistent PDA button | Menu |
-| Camera nudge / zoom | Q/R, wheel | drag/pinch interface | right stick |
+| Camera nudge / zoom | Q/C to turn, +/− to zoom | drag/pinch interface | right stick |
 | Confirm / back | Enter / Esc | labelled buttons | A/B |
-| Recover | Backspace | Pause → Recover | Y |
+| Recover | R | Unstick button | Y |
 
 Keyboard input is ignored while a text input, textarea, select, contenteditable region, or modal
 action owns focus.

@@ -1,13 +1,5 @@
 import type { BhopalMapData, DistrictId, Point2 } from "lib/boring/map/types";
-import type {
-  WorldAnchor,
-  WorldData,
-  WorldLandmark,
-  WorldNode,
-  WorldPolygon,
-  WorldRoad,
-  WorldRoadClass,
-} from "lib/boring/map/world-types";
+import type { WorldAnchor, WorldData, WorldLandmark, WorldNode, WorldPolygon, WorldRoad, WorldRoadClass } from "lib/boring/map/world-types";
 
 import { simplifyLine } from "./pipeline";
 
@@ -79,22 +71,25 @@ const clipPolygon = (pts: Point2[], margin: number): Point2[] => {
     [1, BOUNDS.minZ - margin, 1],
     [1, BOUNDS.maxZ + margin, -1],
   ];
-  return edges.reduce<Point2[]>((input, [axis, limit, sign]) => {
-    const output: Point2[] = [];
-    input.forEach((end, index) => {
-      const start = input[(index + input.length - 1) % input.length];
-      const inside = (p: Point2) => (p[axis] - limit) * sign >= 0;
-      const cross = (): Point2 => {
-        const t = (limit - start[axis]) / (end[axis] - start[axis]);
-        return [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
-      };
-      if (inside(end)) {
-        if (!inside(start)) output.push(cross());
-        output.push(end);
-      } else if (inside(start)) output.push(cross());
-    });
-    return output;
-  }, pts);
+  return edges.reduce<Point2[]>(
+    (input, [axis, limit, sign]) => {
+      const output: Point2[] = [];
+      input.forEach((end, index) => {
+        const start = input[(index + input.length - 1) % input.length];
+        const inside = (p: Point2) => (p[axis] - limit) * sign >= 0;
+        const cross = (): Point2 => {
+          const t = (limit - start[axis]) / (end[axis] - start[axis]);
+          return [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
+        };
+        if (inside(end)) {
+          if (!inside(start)) output.push(cross());
+          output.push(end);
+        } else if (inside(start)) output.push(cross());
+      });
+      return output;
+    },
+    pts
+  );
 };
 
 type SourceRoad = { cls: WorldRoadClass; name?: string; pts: Point2[] };
@@ -377,8 +372,18 @@ const ANCHORS: AnchorSpec[] = [
   { id: "relay-agentic", label: "Relay A", kind: "mission", near: "shaurya-smarak" },
   { id: "relay-search", label: "Relay B", kind: "mission", near: "new-market" },
   { id: "relay-cdc", label: "Relay C data depot", kind: "mission", near: [180, 560] },
-  { id: "station-overlook", label: "Modern city overlook", kind: "overlook", near: "rani-kamlapati-station" },
-  { id: "mission-continue-long-run", label: "Workflow Studio", kind: "mission", near: "bharat-bhavan" },
+  {
+    id: "station-overlook",
+    label: "Modern city overlook",
+    kind: "overlook",
+    near: "rani-kamlapati-station",
+  },
+  {
+    id: "mission-continue-long-run",
+    label: "Workflow Studio",
+    kind: "mission",
+    near: "bharat-bhavan",
+  },
   { id: "long-run-record", label: "Record terminal", kind: "mission", near: [-420, 125] },
   { id: "long-run-replay", label: "Replay terminal", kind: "mission", near: [-20, 110] },
   { id: "long-run-recover", label: "Recover terminal", kind: "mission", near: [-120, -60] },
@@ -428,7 +433,8 @@ const placeLandmarks = (map: BhopalMapData, roads: WorldRoad[], waters: WorldPol
       roads.every((road) =>
         road.pts.every(
           (_, i) =>
-            i === 0 || segmentDistance(p, road.pts[i - 1], road.pts[i]).d > radius + road.width / 2 + 4
+            i === 0 ||
+            segmentDistance(p, road.pts[i - 1], road.pts[i]).d > radius + road.width / 2 + 4
         )
       ) &&
       placed.every((other) => !other.radius || dist(other.p, p) > other.radius + radius + 6) &&
@@ -602,7 +608,9 @@ export const buildWorld = (map: BhopalMapData): WorldData => {
     .filter(
       (pts) =>
         polylineLength(pts) > 150 &&
-        pts.some(([x, z]) => x > BOUNDS.minX && x < BOUNDS.maxX && z > BOUNDS.minZ && z < BOUNDS.maxZ)
+        pts.some(
+          ([x, z]) => x > BOUNDS.minX && x < BOUNDS.maxX && z > BOUNDS.minZ && z < BOUNDS.maxZ
+        )
     )
     .map((pts) => pts.map(roundPoint));
 

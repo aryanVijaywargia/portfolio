@@ -30,8 +30,9 @@ const main = async () => {
   await mkdir(path.dirname(outputPath), { recursive: true });
   await writeFile(outputPath, output);
   console.log(
-    `Built ${path.relative(root, outputPath)}: ${world.roads.length} roads, ${world.nodes.length} ` +
-      `junctions, ${world.waters.length} water polygons, ${world.landmarks.length} landmarks.`
+    `Built ${path.relative(root, outputPath)}: ${world.roads.length} roads, ${
+      world.nodes.length
+    } ` + `junctions, ${world.waters.length} water polygons, ${world.landmarks.length} landmarks.`
   );
   console.log(`${Buffer.byteLength(output)} bytes raw, ${gzipBytes} gzip.`);
 };

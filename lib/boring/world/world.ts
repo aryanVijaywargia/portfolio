@@ -382,7 +382,10 @@ export class World {
     this.data.waters.forEach(({ pts }) => {
       pts.forEach((end, index) => {
         const start = pts[(index + pts.length - 1) % pts.length];
-        const count = Math.max(1, Math.ceil(Math.hypot(end[0] - start[0], end[1] - start[1]) / step));
+        const count = Math.max(
+          1,
+          Math.ceil(Math.hypot(end[0] - start[0], end[1] - start[1]) / step)
+        );
         for (let i = 0; i < count; i += 1) {
           const at = (t: number): Point2 => [
             start[0] + (end[0] - start[0]) * t,
@@ -408,7 +411,8 @@ export class World {
             x + Math.cos(heading) * half * side,
             z - Math.sin(heading) * half * side,
           ];
-          const exposed = this.inWater(p[0], p[1]) && !this.onRoad(p[0], p[1], SIDEWALK_WIDTH - 0.4);
+          const exposed =
+            this.inWater(p[0], p[1]) && !this.onRoad(p[0], p[1], SIDEWALK_WIDTH - 0.4);
           if (exposed && previous) this.wallGrid.insert(previous, p, null);
           previous = exposed ? p : null;
         }
