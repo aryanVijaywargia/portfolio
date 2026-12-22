@@ -1,19 +1,18 @@
-import type { InferGetStaticPropsType, NextPage } from "next";
 import { NextSeo } from "next-seo";
-import { FablePage } from "components/redesign-fable/fable-page";
+import { FablePortfolio } from "components/redesign-fable/portfolio";
 import { getV2StaticProps } from "lib/v2-page";
+import type { V2PageProps } from "lib/v2-page";
 
-export const getStaticProps = getV2StaticProps;
-
-type PageProps = InferGetStaticPropsType<typeof getStaticProps>;
-
-const Page: NextPage<PageProps> & { hasOwnChrome?: boolean } = ({ initialScratchpadNotes }) => (
+/** Redesign candidate: the portfolio as a playground, with Byte and a ball. */
+const FablePage = ({ initialScratchpadNotes }: V2PageProps) => (
   <>
-    <NextSeo title="Aryan Vijaywargia | Portfolio" noindex nofollow />
-    <FablePage initialScratchpadNotes={initialScratchpadNotes} />
+    <NextSeo noindex nofollow title="Aryan Vijaywargia | Playground" />
+    <FablePortfolio initialScratchpadNotes={initialScratchpadNotes} />
   </>
 );
 
-Page.hasOwnChrome = true;
+FablePage.hasOwnChrome = true;
 
-export default Page;
+export const getStaticProps = getV2StaticProps;
+
+export default FablePage;

@@ -50,8 +50,18 @@ const Code = dynamic(() => import("components/typography/code").then((mod) => mo
   ssr: false,
 });
 
+/** What to open straight away when something outside the terminal starts it. */
+export type TerminalLaunch =
+  | "terminal"
+  | "chatbot"
+  | "games"
+  | "radio"
+  | "scratchpad"
+  | "typing-test";
+
 type InteractiveTerminalProps = {
   code?: string | string[];
+  launch?: TerminalLaunch;
   initialScratchpadNotes: ScratchpadNote[] | null;
   language: CodeGroupProps["language"];
 };
@@ -65,6 +75,7 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
   code,
   initialScratchpadNotes,
   language,
+  launch,
 }) => {
   const [mode, setMode] = useState<
     | "terminal"
@@ -248,6 +259,16 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
     setMode("typing-test");
     setIsTerminalMaximized(true);
   };
+
+  // Only the first render launches; after that the terminal is the visitor's.
+  useEffect(() => {
+    if (launch === "chatbot") handleSwitchToChatbot();
+    else if (launch === "games") handleSwitchToGame();
+    else if (launch === "radio") handleSwitchToRadio();
+    else if (launch === "scratchpad") handleSwitchToScratchpad();
+    else if (launch === "typing-test") handleSwitchToTypingTest();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleChatbotMusicRequest = useCallback((_kind: MusicRequestKind): RadioStation => {
     const stationIndex = pickRandomStationIndex();

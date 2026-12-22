@@ -11,7 +11,7 @@ export const STEPS = [
 
 type Phase = "idle" | "running" | "crashed" | "replaying" | "finished";
 
-type Run = {
+export type Run = {
   phase: Phase;
   /** Steps whose results are saved in the log. Survives a crash. */
   saved: number;
