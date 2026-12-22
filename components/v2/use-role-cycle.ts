@@ -40,7 +40,7 @@ export const useRoleCycle = (roles: readonly string[], suffix: string) => {
     };
   }, [index, finalIndex, reduced]);
 
-  const qualifier = roles[reduced ? finalIndex : index] ?? "";
+  const qualifier = roles[reduced ? finalIndex : Math.min(index, finalIndex)] ?? "";
   const article = qualifier === "AI" || qualifier === "" ? "an" : "a";
 
   // Split so the caller can keep the final word glued to its trailing period.

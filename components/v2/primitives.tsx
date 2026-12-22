@@ -58,14 +58,16 @@ export const V2Section: FC<
 );
 
 /** The mono label that opens each section. Numbering is a variant trait. */
-export const V2Eyebrow: FC<{ section: V2SectionId; className?: string }> = ({
-  section,
-  className,
-}) => {
+export const V2Eyebrow: FC<{
+  section: V2SectionId;
+  /** Replaces the Graphite wording; Signal keeps its own. */
+  graphiteLabel?: string;
+  className?: string;
+}> = ({ section, graphiteLabel, className }) => {
   const variant = useV2Variant();
   const { numberedEyebrows } = useV2VariantTraits();
   const eyebrow = V2_EYEBROWS[section];
-  const label = eyebrow.label[variant];
+  const label = (variant === "graphite" && graphiteLabel) || eyebrow.label[variant];
 
   return (
     <span
