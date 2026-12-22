@@ -1,7 +1,6 @@
 import { FC } from "react";
 import { COMMITS } from "./commits";
 import { Drawn } from "./stage";
-import { ICON_PATHS } from "./timeline-icons";
 import { Frame } from "./use-canvas";
 
 const range = (count: number) => Array.from({ length: count }, (_, index) => index);
@@ -201,7 +200,7 @@ const monthIndex = (date: string) => {
   const [year, month] = date.split("-").map(Number);
   return year * 12 + month - 1 - BEGAN;
 };
-const QUESTS = COMMITS.map(({ date }) => ({ month: monthIndex(date), icon: ICON_PATHS[date] }))
+const QUESTS = COMMITS.map(({ date }) => ({ month: monthIndex(date) }))
   .filter(({ month }) => month > 0 && month < MONTHS)
   .map((quest, index, all) => ({ ...quest, second: all[index - 1]?.month === quest.month }));
 
@@ -221,24 +220,20 @@ const drawDegree = ({ context, width, height, color, time, calm }: Frame) => {
     if (Math.floor(now) === month) context.fillStyle = color("--v2-accent");
     context.fillRect(x, y, cellWidth - 3, cellHeight - 3);
   });
-  QUESTS.filter(({ month }) => month < now).forEach(({ month, icon, second }) => {
+  QUESTS.filter(({ month }) => month < now).forEach(({ month, second }) => {
     const x = left + (month % 12) * cellWidth;
     const y = 14 + Math.floor(month / 12) * cellHeight;
     const shared = QUESTS.some((quest) => quest.month === month && quest.second);
-    const middle = y + (cellHeight - 3) / 2 + (shared ? (second ? 12 : -12) : 0);
-    context.save();
-    context.translate(Math.round(x + (cellWidth - 3) / 2 - 9), Math.round(middle - 9));
-    context.scale(2, 2);
+    const middle = y + (cellHeight - 3) / 2 + (shared ? (second ? 9 : -9) : 0);
     context.fillStyle = color(Math.floor(now) === month ? "--v2-bg" : "--v2-accent");
-    context.fill(new Path2D(icon));
-    context.restore();
+    context.fillRect(x + (cellWidth - 3) / 2 - 6, middle - 6, 12, 12);
   });
 };
 
 export const Degree: FC = () => (
   <Drawn
     label="The 48 months of the degree, with everything else that happened in them"
-    note="One box is one month. The icons are the things that were not the degree."
+    note="One box is one month. Green squares are things that were not the degree."
     draw={drawDegree}
   />
 );

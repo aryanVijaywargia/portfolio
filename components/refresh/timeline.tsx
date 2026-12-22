@@ -2,11 +2,20 @@ import clsx from "clsx";
 import { FC, useEffect, useMemo, useRef, useState } from "react";
 import { COMMITS, Lane, LANES } from "./commits";
 import kit from "./kit.module.css";
-import { ICON_PATHS } from "./timeline-icons";
 import styles from "./timeline.module.css";
 
 const START = Date.parse("2019-05-01");
 const at = (date: string) => (Date.parse(date) - START) / (Date.now() - START);
+
+/** The few moments worth reading without pointing at anything. */
+const NAMES: Record<string, string> = {
+  "ISRO-NESAC Research": "ISRO",
+  "IMD Research Intern": "IMD",
+  "IHub-Data IIIT Hyderabad": "IIIT",
+  "Joined GEP Worldwide": "GEP",
+  "Promoted to Senior Software Engineer": "Senior",
+  "Continua launched": "Continua",
+};
 
 /** For each commit, the one before it on the same lane, or -1. */
 const PREVIOUS = COMMITS.map(({ lane }, i) =>
@@ -22,7 +31,7 @@ const LONGEST_RUN = PREVIOUS.reduce<number[]>((runs, same, i) => {
 }, []).pop()!;
 
 /**
- * Where each commit is drawn: near its date, but with icons on one lane at
+ * Where each commit is drawn: near its date, but with squares on one lane at
  * least `gap` apart and every commit still in order. Pushing them all right and
  * pushing them all left both satisfy that, and so does the average of the two.
  */
@@ -86,7 +95,7 @@ export const Timeline: FC = () => {
     return () => observer.disconnect();
   }, []);
 
-  const xs = useMemo(() => spread(18, size.width - 18, 40), [size.width]);
+  const xs = useMemo(() => spread(18, size.width - 18, 26), [size.width]);
   const toY = (index: number) => size.height * (0.24 + index * 0.31);
 
   const nearest = (event: React.PointerEvent) => {
@@ -143,9 +152,9 @@ export const Timeline: FC = () => {
             onClick={() => setSelected(index)}
             onFocus={() => setSelected(index)}
           >
-            <svg viewBox="0 0 9 9" aria-hidden="true">
-              <path d={ICON_PATHS[commit.date]} />
-            </svg>
+            {NAMES[commit.heading]
+              ? <span className={styles.name}>{NAMES[commit.heading]}</span>
+              : null}
           </button>
         ))}
       </div>
