@@ -9,8 +9,9 @@ import { ResumeFooter } from "components/resume/resume-mobile-footer";
 import { ResumeSection } from "components/resume/resume-section";
 import { ResumeSectionDateSidebar } from "components/resume/resume-section-data-sidebar";
 import { ResumeSectionDateEvents } from "components/resume/resume-section-date-events";
-import { useResumeSectionInView } from "components/resume/use-resume-section-in-view";
+import { RESUME_FILTERS, useResumeSectionInView } from "components/resume/use-resume-section-in-view";
 import { CV } from "content/cv";
+import { NextSeo } from "next-seo";
 import { FC, useEffect, useState } from "react";
 import { capitalize } from "utils/capitalize";
 import { scrollToY } from "utils/scroll-to";
@@ -64,7 +65,7 @@ export const Resume: FC = (props) => {
             </header>
             <div className="ml-auto mt-1 mt-auto flex-1 items-end justify-end text-right text-[15px] text-gray-500 spacing-0">
               <div>
-                <Link href={`tel:${CV.mobile.href}`}>{CV.mobile.number}</Link>
+                <Link href={CV.mobile.href}>{CV.mobile.number}</Link>
                 <span> - </span>
                 <Link href={`mailto:${CV.email}`}>{CV.email}</Link>
               </div>
@@ -390,23 +391,25 @@ export const Resume: FC = (props) => {
                   </div>
                 </ResumeSection>
 
-                <ResumeSection className="break-inside-avoid print:!hidden" title="References">
-                  <div className="spacing-10">
-                    {CV.references.map(({ author, company, title, reference }) => (
-                      <figure key={author} className="max-w-prose spacing-2">
-                        <blockquote className="text-[15px] leading-relaxed text-gray-500 d:text-gray-300/90">
-                          {reference}
-                        </blockquote>
-                        <figcaption className="">
-                          <div className="font-semibold">{author}</div>
-                          <div className="text-sm text-gray-400">
-                            {title} at {company}
-                          </div>
-                        </figcaption>
-                      </figure>
-                    ))}
-                  </div>
-                </ResumeSection>
+                {CV.references.length
+                  ? <ResumeSection className="break-inside-avoid print:!hidden" title="References">
+                      <div className="spacing-10">
+                        {CV.references.map(({ author, company, title, reference }) => (
+                          <figure key={author} className="max-w-prose spacing-2">
+                            <blockquote className="text-[15px] leading-relaxed text-gray-500 d:text-gray-300/90">
+                              {reference}
+                            </blockquote>
+                            <figcaption className="">
+                              <div className="font-semibold">{author}</div>
+                              <div className="text-sm text-gray-400">
+                                {title} at {company}
+                              </div>
+                            </figcaption>
+                          </figure>
+                        ))}
+                      </div>
+                    </ResumeSection>
+                  : null}
                 <ResumeSection title="Interests" className="break-inside-avoid">
                   <p className="text-[15px] leading-relaxed text-gray-500 d:text-gray-300 d:text-gray-300 print:!-ml-24 print:!text-base">
                     {CV.personal}
@@ -446,17 +449,7 @@ export const Resume: FC = (props) => {
                     Filter view:
                   </div>
                   <nav className="flex flex-wrap gap-1.5">
-                    {(
-                      [
-                        "all",
-                        "relevant",
-                        "web / tech dev",
-                        "management",
-                        // "tech support",
-                        "entrepreneurial",
-                        "restaurant",
-                      ] as const
-                    ).map((type) => (
+                    {RESUME_FILTERS.map((type) => (
                       <button
                         key={type}
                         type="button"
@@ -519,4 +512,11 @@ export const Resume: FC = (props) => {
   );
 };
 
-export default Resume;
+const ResumePage: FC = () => (
+  <>
+    <NextSeo title="Resume | Aryan Vijaywargia" />
+    <Resume />
+  </>
+);
+
+export default ResumePage;

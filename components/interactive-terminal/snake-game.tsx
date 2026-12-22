@@ -17,20 +17,30 @@ const GRID_HEIGHT = 20;
 const INITIAL_SPEED = 150;
 const SPEED_INCREMENT = 5;
 const MIN_SPEED = 60;
+const MAX_QUEUED_TURNS = 2;
+
+const OPPOSITE: Record<Direction, Direction> = {
+  UP: "DOWN",
+  DOWN: "UP",
+  LEFT: "RIGHT",
+  RIGHT: "LEFT",
+};
 
 export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
   const [snake, setSnake] = useState<Position[]>([{ x: 20, y: 10 }]);
   const [food, setFood] = useState<Position>({ x: 30, y: 10 });
-  const [direction, setDirection] = useState<Direction>("RIGHT");
   const [gameOver, setGameOver] = useState(false);
   const [gameStarted, setGameStarted] = useState(false);
   const [score, setScore] = useState(0);
   const [highScore, setHighScore] = useState(0);
+  const [isNewHighScore, setIsNewHighScore] = useState(false);
   const [speed, setSpeed] = useState(INITIAL_SPEED);
   const [isPaused, setIsPaused] = useState(false);
 
   const gameLoopRef = useRef<NodeJS.Timeout | null>(null);
+  // Direction of the last move; turns wait in the queue and apply one per tick
   const directionRef = useRef<Direction>("RIGHT");
+  const turnQueueRef = useRef<Direction[]>([]);
 
   // Load high score from localStorage
   useEffect(() => {
@@ -66,13 +76,24 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
     return snakeBody.slice(1).some((segment) => segment.x === head.x && segment.y === head.y);
   }, []);
 
+  const queueDirection = useCallback((next: Direction) => {
+    const queue = turnQueueRef.current;
+    const previous = queue[queue.length - 1] ?? directionRef.current;
+    if (queue.length >= MAX_QUEUED_TURNS || next === previous || next === OPPOSITE[previous]) {
+      return;
+    }
+    queue.push(next);
+  }, []);
+
   // Game loop
   const moveSnake = useCallback(() => {
     if (gameOver || !gameStarted || isPaused) return;
 
+    const currentDirection = turnQueueRef.current.shift() ?? directionRef.current;
+    directionRef.current = currentDirection;
+
     setSnake((prevSnake) => {
       const head = { ...prevSnake[0] };
-      const currentDirection = directionRef.current;
 
       switch (currentDirection) {
         case "UP":
@@ -96,6 +117,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         setScore((currentScore) => {
           if (currentScore > highScore) {
             setHighScore(currentScore);
+            setIsNewHighScore(true);
             localStorage.setItem("snakeHighScore", currentScore.toString());
           }
           return currentScore;
@@ -125,9 +147,10 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
     setGameOver(false);
     setSnake([{ x: 20, y: 10 }]);
     setFood(generateFood([{ x: 20, y: 10 }]));
-    setDirection("RIGHT");
     directionRef.current = "RIGHT";
+    turnQueueRef.current = [];
     setScore(0);
+    setIsNewHighScore(false);
     setSpeed(INITIAL_SPEED);
     setIsPaused(false);
   }, [generateFood]);
@@ -165,8 +188,6 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
 
       if (isPaused) return;
 
-      const currentDirection = directionRef.current;
-
       switch (e.key) {
         case "ArrowUp":
         case "w":
@@ -174,10 +195,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         case "k":
         case "K":
           e.preventDefault();
-          if (currentDirection !== "DOWN") {
-            directionRef.current = "UP";
-            setDirection("UP");
-          }
+          queueDirection("UP");
           break;
         case "ArrowDown":
         case "s":
@@ -185,10 +203,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         case "j":
         case "J":
           e.preventDefault();
-          if (currentDirection !== "UP") {
-            directionRef.current = "DOWN";
-            setDirection("DOWN");
-          }
+          queueDirection("DOWN");
           break;
         case "ArrowLeft":
         case "a":
@@ -196,10 +211,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         case "h":
         case "H":
           e.preventDefault();
-          if (currentDirection !== "RIGHT") {
-            directionRef.current = "LEFT";
-            setDirection("LEFT");
-          }
+          queueDirection("LEFT");
           break;
         case "ArrowRight":
         case "d":
@@ -207,17 +219,14 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         case "l":
         case "L":
           e.preventDefault();
-          if (currentDirection !== "LEFT") {
-            directionRef.current = "RIGHT";
-            setDirection("RIGHT");
-          }
+          queueDirection("RIGHT");
           break;
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [gameStarted, gameOver, isPaused, onGameEnd, handleStartGame, handleRetry]);
+  }, [gameStarted, gameOver, isPaused, onGameEnd, handleStartGame, handleRetry, queueDirection]);
 
   // Game loop interval
   useEffect(() => {
@@ -365,7 +374,9 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
       {/* Terminal header */}
       <div className="mb-1 flex items-center justify-between text-xs">
         <span className="text-cyan-400">$ snake --playing</span>
-        <span className="text-gray-500">[q to quit]</span>
+        <button onClick={onGameEnd} className="text-gray-500 hover:text-white">
+          [q to quit]
+        </button>
       </div>
 
       {/* Score bar */}
@@ -421,7 +432,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
               <div className="mt-2 text-gray-400">
                 <span className="text-yellow-400">FINAL SCORE:</span> {score}
               </div>
-              {score > 0 && score >= highScore && (
+              {isNewHighScore && (
                 <div className="mt-1 animate-pulse text-green-400">NEW HIGH SCORE!</div>
               )}
               <div className="mt-3 text-sm text-gray-500">
@@ -439,10 +450,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         <button
           onTouchStart={(e) => {
             e.preventDefault();
-            if (directionRef.current !== "DOWN") {
-              directionRef.current = "UP";
-              setDirection("UP");
-            }
+            queueDirection("UP");
           }}
           className="rounded border border-gray-600 bg-gray-800 py-2 active:bg-gray-700"
         >
@@ -452,10 +460,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         <button
           onTouchStart={(e) => {
             e.preventDefault();
-            if (directionRef.current !== "RIGHT") {
-              directionRef.current = "LEFT";
-              setDirection("LEFT");
-            }
+            queueDirection("LEFT");
           }}
           className="rounded border border-gray-600 bg-gray-800 py-2 active:bg-gray-700"
         >
@@ -464,10 +469,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         <button
           onTouchStart={(e) => {
             e.preventDefault();
-            if (directionRef.current !== "UP") {
-              directionRef.current = "DOWN";
-              setDirection("DOWN");
-            }
+            queueDirection("DOWN");
           }}
           className="rounded border border-gray-600 bg-gray-800 py-2 active:bg-gray-700"
         >
@@ -476,10 +478,7 @@ export const SnakeGame: FC<SnakeGameProps> = ({ onGameEnd, onScoreChange }) => {
         <button
           onTouchStart={(e) => {
             e.preventDefault();
-            if (directionRef.current !== "LEFT") {
-              directionRef.current = "RIGHT";
-              setDirection("RIGHT");
-            }
+            queueDirection("RIGHT");
           }}
           className="rounded border border-gray-600 bg-gray-800 py-2 active:bg-gray-700"
         >

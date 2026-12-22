@@ -31,6 +31,8 @@ export const useHeaderReveal = ({
   // every intermediate section would otherwise flash as active and rewrite the
   // hash on the way past.
   const scrollingRef = useRef(false);
+  // Shared with nav clicks, which set the active section without the spy.
+  const lastActiveRef = useRef("");
 
   useEffect(() => {
     const header = headerRef.current;
@@ -41,7 +43,6 @@ export const useHeaderReveal = ({
     let lastTranslateY = Number.NaN;
     let lastOpacity = Number.NaN;
     let lastVisible = false;
-    let lastActive = "";
 
     const measure = () => {
       const hero = document.querySelector(heroSelector);
@@ -104,8 +105,8 @@ export const useHeaderReveal = ({
           best = id;
         }
       });
-      if (best !== lastActive) {
-        lastActive = best;
+      if (best !== lastActiveRef.current) {
+        lastActiveRef.current = best;
         setActiveId(best);
         syncHash(best);
       }
@@ -155,6 +156,7 @@ export const useHeaderReveal = ({
     if (!el) return;
 
     scrollingRef.current = true;
+    lastActiveRef.current = id;
     setActiveId(id);
 
     const base = window.location.pathname;

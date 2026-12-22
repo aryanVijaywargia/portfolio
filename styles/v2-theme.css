@@ -252,8 +252,8 @@ html:not(.dark) [data-v2-variant="signal"] {
   --v2-fg-4: 99 99 91;
   --v2-line: 220 218 208;
   --v2-line-2: 194 191 177;
-  --v2-accent: 107 125 24;
-  --v2-accent-soft: 107 125 24 / 0.12;
+  --v2-accent: 98 115 22;
+  --v2-accent-soft: 98 115 22 / 0.12;
   --v2-btn-bg: 17 17 16;
   --v2-btn-fg: 242 241 234;
   --v2-shadow: 0 26px 50px -34px rgb(0 0 0 / 0.3);
@@ -558,6 +558,22 @@ html[data-v2][data-v2] body {
   --color-gray-900: var(--v2-bg);
 }
 
+/* Those pages pair the ramp per mode (`text-gray-900 d:text-gray-100`), so in
+   light mode it has to run the other way: low steps are fills, high steps ink. */
+html:not(.dark)[data-v2],
+html:not(.dark) [data-v2] {
+  --color-gray-50: var(--v2-bg);
+  --color-gray-100: var(--v2-surface);
+  --color-gray-200: var(--v2-surface-2);
+  --color-gray-300: var(--v2-fg-4);
+  --color-gray-400: var(--v2-fg-4);
+  --color-gray-500: var(--v2-fg-3);
+  --color-gray-600: var(--v2-fg-2);
+  --color-gray-700: var(--v2-fg-2);
+  --color-gray-800: var(--v2-fg);
+  --color-gray-900: var(--v2-fg);
+}
+
 /* Literal families those pages still reach for directly.
  *
  * Anchored with `^=` plus `*=" "` so only an unprefixed utility matches. A
@@ -635,6 +651,11 @@ html[data-v2][data-v2] body {
 [data-v2] [class*=" bg-gradient-"] {
   background-image: linear-gradient(to right, rgb(var(--v2-accent)), rgb(var(--v2-accent) / 0.85));
   color: rgb(var(--v2-btn-fg));
+}
+
+/* On a light page the fade above drops the button label below AA contrast. */
+html:not(.dark) [data-v2] a[class*=" bg-gradient-"] {
+  background-image: linear-gradient(rgb(var(--v2-accent)), rgb(var(--v2-accent)));
 }
 
 /* ::after / ::before rules that draw a rule or underline in the old accent. */

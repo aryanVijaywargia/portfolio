@@ -75,6 +75,7 @@ export const RacerGame: FC<RacerGameProps> = ({ onGameEnd, onScoreChange }) => {
   const gameRef = useRef<GameState>(createInitialState());
   const [, setRenderTick] = useState(0);
   const [highScore, setHighScore] = useState(0);
+  const [isNewHighScore, setIsNewHighScore] = useState(false);
 
   const forceRender = useCallback(() => setRenderTick((tick) => tick + 1), []);
 
@@ -101,19 +102,18 @@ export const RacerGame: FC<RacerGameProps> = ({ onGameEnd, onScoreChange }) => {
     const game = gameRef.current;
     game.status = "crashed";
     const score = getScore(game);
-    setHighScore((prev) => {
-      if (score > prev) {
-        localStorage.setItem(HIGH_SCORE_KEY, score.toString());
-        return score;
-      }
-      return prev;
-    });
+    if (score > highScore) {
+      setHighScore(score);
+      setIsNewHighScore(true);
+      localStorage.setItem(HIGH_SCORE_KEY, score.toString());
+    }
     maybeReportScore(true);
-  }, [maybeReportScore]);
+  }, [highScore, maybeReportScore]);
 
   const startGame = useCallback(() => {
     gameRef.current = { ...createInitialState(), status: "running" };
     reportedScoreRef.current = 0;
+    setIsNewHighScore(false);
     forceRender();
   }, [forceRender]);
 
@@ -420,7 +420,9 @@ export const RacerGame: FC<RacerGameProps> = ({ onGameEnd, onScoreChange }) => {
       {/* Terminal header */}
       <div className="mb-1 flex items-center justify-between text-xs">
         <span className="text-cyan-400">$ racer --racing</span>
-        <span className="text-gray-500">[q to quit]</span>
+        <button onClick={onGameEnd} className="text-gray-500 hover:text-white">
+          [q to quit]
+        </button>
       </div>
 
       {/* Score bar */}
@@ -484,7 +486,7 @@ export const RacerGame: FC<RacerGameProps> = ({ onGameEnd, onScoreChange }) => {
               <div className="mt-2 text-gray-400">
                 <span className="text-yellow-400">FINAL SCORE:</span> {score}
               </div>
-              {score > 0 && score >= highScore && (
+              {isNewHighScore && (
                 <div className="mt-1 animate-pulse text-green-400">NEW HIGH SCORE!</div>
               )}
               <div className="mt-3 text-sm text-gray-500">

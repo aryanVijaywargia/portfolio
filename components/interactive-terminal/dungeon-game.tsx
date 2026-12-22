@@ -38,15 +38,15 @@ const LEVELS = [
     map: [
       "########################################",
       "#......................................#",
-      "#..###....###....###....###....###....#",
-      "#..#.#....#.#....#.#....#.#....#.#....#",
-      "#..###....###....###....###....###....#",
+      "#..###....###....###....###....###.....#",
+      "#..#.#....#.#....#.#....#.#....#.#.....#",
+      "#..###....###....###....###....###.....#",
       "#......................................#",
       "#....................................E.#",
       "#......................................#",
-      "#..###....###....###....###....###....#",
-      "#..#.#....#.#....#.#....#.#....#.#....#",
-      "#..###....###....###....###....###....#",
+      "#..###....###....###....###....###.....#",
+      "#..#.#....#.#....#.#....#.#....#.#.....#",
+      "#..###....###....###....###....###.....#",
       "#......................................#",
       "#.P....................................#",
       "#......................................#",
@@ -65,17 +65,17 @@ const LEVELS = [
     name: "The Dark Hall",
     map: [
       "########################################",
-      "#P.....#.......#.......#.......#......#",
-      "#......#.......#.......#.......#......#",
-      "#......#.......#.......#.......#......#",
-      "####.###.......#.......#.......#......#",
+      "#P.....#.......#.......#.......#.......#",
+      "#......#.......#.......#.......#.......#",
+      "#......#.......#.......#.......#.......#",
+      "####.###.......#.......#.......#.......#",
       "#......................................#",
       "#......................................#",
       "#......................................#",
-      "#......#.......#.......#.......####.###",
-      "#......#.......#.......#.......#......#",
-      "#......#.......#.......#.......#......#",
-      "#......#.......#.......#.......#.....E#",
+      "#......#.......#.......#.......####.####",
+      "#......#.......#.......#.......#.......#",
+      "#......#.......#.......#.......#.......#",
+      "#......#.......#.......#.......#......E#",
       "#......................................#",
       "#......................................#",
       "########################################",
@@ -101,7 +101,7 @@ const LEVELS = [
       "#.....#........#..#........#...........#",
       "#.....#........####........#...........#",
       "#.....#....................#...........#",
-      "#.....#....................#...........#",
+      "#..........................#...........#",
       "#.....#........####........#...........#",
       "#.....#........#..#........#...........#",
       "#.....#........#..#........#...........#",
@@ -436,9 +436,9 @@ export const DungeonGame: FC<DungeonGameProps> = ({ onGameEnd, onEscape }) => {
   // Start screen
   if (gameState === "start") {
     return (
-      <div className="flex h-full flex-col bg-[#1e1e1e] dark:bg-transparent p-4 font-mono text-sm text-[#D4D4D4]">
+      <div className="flex h-full flex-col overflow-y-auto bg-[#1e1e1e] dark:bg-transparent p-4 font-mono text-sm text-[#D4D4D4]">
         <div className="text-cyan-400">$ ./dungeon --adventure</div>
-        <pre className="mt-2 text-yellow-400">
+        <pre className="mt-2 leading-none text-yellow-400">
           {`
     ____  __  ___   ________________________
    / __ \\/ / / / | / / ____/ ____/ ____/ | / /
@@ -459,39 +459,45 @@ export const DungeonGame: FC<DungeonGameProps> = ({ onGameEnd, onEscape }) => {
             You are a brave adventurer who has entered the cursed dungeon. Navigate through three
             levels, defeat monsters, collect treasure, and escape alive!
           </div>
-          <div className="mt-3 text-cyan-400">CONTROLS:</div>
-          <div className="mt-2 text-gray-400">
+          <div className="mt-3 grid grid-cols-2 gap-4">
             <div>
-              <span className="text-white">W/A/S/D</span> or{" "}
-              <span className="text-white">Arrow Keys</span> - Move
+              <div className="text-cyan-400">CONTROLS:</div>
+              <div className="mt-2 text-gray-400">
+                <div>
+                  <span className="text-white">W/A/S/D</span> or{" "}
+                  <span className="text-white">Arrow Keys</span> - Move
+                </div>
+                <div>
+                  <span className="text-white">A</span>/<span className="text-white">SPACE</span> -
+                  Attack (in combat)
+                </div>
+                <div>
+                  <span className="text-white">F</span>/<span className="text-white">ESC</span> -
+                  Flee (in combat)
+                </div>
+                <div>
+                  <span className="text-white">Q</span> - Quit
+                </div>
+              </div>
             </div>
             <div>
-              <span className="text-white">A</span>/<span className="text-white">SPACE</span> -
-              Attack (in combat)
-            </div>
-            <div>
-              <span className="text-white">F</span>/<span className="text-white">ESC</span> - Flee
-              (in combat)
-            </div>
-            <div>
-              <span className="text-white">Q</span> - Quit
-            </div>
-          </div>
-          <div className="mt-3 text-cyan-400">LEGEND:</div>
-          <div className="mt-2 text-gray-400">
-            <div>
-              <span className="text-green-400">@</span> = You &nbsp;
-              <span className="text-yellow-400">E</span> = Exit &nbsp;
-              <span className="text-gray-600">#</span> = Wall
-            </div>
-            <div>
-              <span className="text-red-400">G/R/S/Z</span> = Enemies &nbsp;
-              <span className="text-red-600">D</span> = Dragon
-            </div>
-            <div>
-              <span className="text-pink-400">+</span> = Health &nbsp;
-              <span className="text-cyan-400">/</span> = Weapon &nbsp;
-              <span className="text-yellow-300">$</span> = Treasure
+              <div className="text-cyan-400">LEGEND:</div>
+              <div className="mt-2 text-gray-400">
+                <div>
+                  <span className="text-green-400">@</span> = You &nbsp;
+                  <span className="text-yellow-400">E</span> = Exit &nbsp;
+                  <span className="text-gray-600">#</span> = Wall
+                </div>
+                <div>
+                  <span className="text-red-400">G/R/S/Z</span> = Enemies &nbsp;
+                  <span className="text-red-600">D</span> = Dragon
+                </div>
+                <div>
+                  <span className="text-pink-400">+</span> = Health &nbsp;
+                  <span className="text-cyan-400">/</span> = Weapon &nbsp;
+                  <span className="text-yellow-300">$</span> = Treasure
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -590,10 +596,16 @@ export const DungeonGame: FC<DungeonGameProps> = ({ onGameEnd, onEscape }) => {
           ))}
         </div>
         <div className="mt-4 flex gap-4">
-          <button className="rounded border border-red-400 bg-red-900/30 px-4 py-2 text-red-400 hover:bg-red-900/50">
+          <button
+            onClick={handleAttack}
+            className="rounded border border-red-400 bg-red-900/30 px-4 py-2 text-red-400 hover:bg-red-900/50"
+          >
             [A]ttack
           </button>
-          <button className="rounded border border-gray-400 bg-gray-900/30 px-4 py-2 text-gray-400 hover:bg-gray-900/50">
+          <button
+            onClick={handleFlee}
+            className="rounded border border-gray-400 bg-gray-900/30 px-4 py-2 text-gray-400 hover:bg-gray-900/50"
+          >
             [F]lee
           </button>
         </div>
@@ -609,7 +621,9 @@ export const DungeonGame: FC<DungeonGameProps> = ({ onGameEnd, onEscape }) => {
       {/* Header */}
       <div className="mb-1 flex items-center justify-between text-xs">
         <span className="text-cyan-400">$ dungeon --level={level + 1}</span>
-        <span className="text-gray-500">[q to quit]</span>
+        <button onClick={onGameEnd} className="text-gray-500 hover:text-white">
+          [q to quit]
+        </button>
       </div>
 
       {/* Stats bar */}

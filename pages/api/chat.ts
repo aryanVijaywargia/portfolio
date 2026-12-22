@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { createRateLimiter, getClientIp } from "lib/rate-limit";
 import { BYTE_KNOWLEDGE, BYTE_PERSONALITY } from "content/byte-knowledge";
+import { getMaxLength, MAX_MESSAGES } from "lib/chat/history";
 import { createPuzzleToken, formatPuzzleChallenge, isPlainEnglishPuzzle, isTerminalPasswordRequest, readPuzzleToken, SecretPuzzle } from "lib/chat/secret-puzzle";
 
 type Message = {
@@ -33,8 +34,6 @@ let cachedApiKey: string | null = null;
 let cachedModel: GeminiModel | null = null;
 
 // --- Input Validation ---
-const MAX_MESSAGES = 20;
-const MAX_MESSAGE_LENGTH = 500;
 const MAX_PUZZLE_TOKEN_LENGTH = 2500;
 const TERMINAL_PASSWORD = "darknight";
 
@@ -58,8 +57,9 @@ function validateMessages(messages: unknown): { valid: boolean; error?: string }
     if (typeof msg.content !== "string" || msg.content.trim().length === 0) {
       return { valid: false, error: "Message content must be a non-empty string." };
     }
-    if (msg.content.length > MAX_MESSAGE_LENGTH) {
-      return { valid: false, error: `Message too long. Max ${MAX_MESSAGE_LENGTH} characters.` };
+    const maxLength = getMaxLength(msg.role);
+    if (msg.content.length > maxLength) {
+      return { valid: false, error: `Message too long. Max ${maxLength} characters.` };
     }
   }
   return { valid: true };

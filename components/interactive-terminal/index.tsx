@@ -261,13 +261,27 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
     return station;
   }, [clearTrigger, closeChat, startRadio]);
 
-  const handleExitRadio = () => {
+  const stopRadio = useCallback(() => {
     const audio = musicAudioRef.current;
     if (audio) {
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
     }
+  }, []);
+
+  // The terminal plays a loading sequence before it opens Byte. It is not
+  // mounted in the other modes, so open Byte directly from those.
+  useEffect(() => {
+    if (!triggerChatbot || mode === "terminal") return;
+
+    clearTrigger();
+    if (mode === "radio") stopRadio();
+    handleSwitchToChatbot();
+  }, [clearTrigger, handleSwitchToChatbot, mode, stopRadio, triggerChatbot]);
+
+  const handleExitRadio = () => {
+    stopRadio();
     setSkipTerminalIntroOnce(true);
     setMode("terminal");
   };
@@ -303,7 +317,7 @@ export const InteractiveTerminal: FC<InteractiveTerminalProps> = ({
   };
 
   useEffect(() => {
-    if (mode !== "scratchpad" || !isTerminalMaximized) return undefined;
+    if ((mode !== "scratchpad" && mode !== "intro-reel") || !isTerminalMaximized) return undefined;
 
     const handleEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
