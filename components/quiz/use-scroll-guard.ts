@@ -16,7 +16,7 @@ export const excuseQuizScroll = () => window.dispatchEvent(new Event(EXCUSE_EVEN
  * come back before leaving counts again.
  */
 export const useScrollGuard = (
-  sectionRef: RefObject<HTMLElement>,
+  sectionRef: RefObject<HTMLElement | null>,
   isActive: boolean,
   onEscape: () => void
 ) => {

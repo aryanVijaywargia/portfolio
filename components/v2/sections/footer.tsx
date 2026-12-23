@@ -11,8 +11,11 @@ export const V2Footer: FC<{ note?: ReactNode }> = ({ note }) => (
         {note ?? (
           <>
             {V2_FOOTER.note}{" "}
-            <Link href={V2_FOOTER.llmsHref}>
-              <a className="text-[rgb(var(--v2-fg-3))] underline underline-offset-2">llms.txt</a>
+            <Link
+              href={V2_FOOTER.llmsHref}
+              className="text-[rgb(var(--v2-fg-3))] underline underline-offset-2"
+            >
+              llms.txt
             </Link>
           </>
         )}{" "}

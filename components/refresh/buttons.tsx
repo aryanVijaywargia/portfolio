@@ -32,8 +32,8 @@ export const CopyEmail: FC = () => {
 
 export const Buttons: FC = () => (
   <div className={styles.buttonRow}>
-    <Link href="/resume">
-      <a className={styles.button}>Resume</a>
+    <Link href="/resume" className={styles.button}>
+      Resume
     </Link>
     <a href={`mailto:${email}`} className={`${styles.button} ${styles.outline}`}>
       Contact me

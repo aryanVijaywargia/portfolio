@@ -69,7 +69,7 @@ const clock = (offsetMs: number) => {
 export const V2NotFoundWire: FC = () => {
   const [rows, setRows] = useState<Row[]>([]);
   const boxRef = useRef<HTMLDivElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const index = useRef(0);
 
   const push = useCallback(() => {

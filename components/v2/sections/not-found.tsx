@@ -67,10 +67,8 @@ export const V2NotFound: FC = () => (
       </p>
 
       <div className="mb-8 flex flex-wrap gap-2.5">
-        <Link href="/">
-          <a className={BUTTON_PRIMARY}>
-            {V2_NOT_FOUND.actions.home} <span aria-hidden="true">→</span>
-          </a>
+        <Link href="/" className={BUTTON_PRIMARY}>
+          {V2_NOT_FOUND.actions.home} <span aria-hidden="true">→</span>
         </Link>
         <a href={SOCIAL_ACCOUNTS.email.href} className={BUTTON_SECONDARY}>
           {V2_NOT_FOUND.actions.report}
@@ -104,8 +102,8 @@ export const V2NotFound: FC = () => (
               ? <a key={label} href={path} className={rowClass}>
                   {body}
                 </a>
-              : <Link key={label} href={path}>
-                  <a className={rowClass}>{body}</a>
+              : <Link key={label} href={path} className={rowClass}>
+                  {body}
                 </Link>;
           })}
         </div>

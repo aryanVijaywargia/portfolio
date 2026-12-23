@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 
 const fadeIn = {
   hidden: { opacity: 0, y: 20 },
@@ -35,7 +35,7 @@ export const BatDossier: FC = () => {
   return (
     <section id="bat-dossier" className="bat-section">
       <div className="mx-auto max-w-7xl px-6 md:px-10">
-        <motion.div
+        <m.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-100px" }}
@@ -44,23 +44,23 @@ export const BatDossier: FC = () => {
           }}
         >
           {/* Section Label */}
-          <motion.p
+          <m.p
             variants={fadeIn}
             transition={{ duration: 0.5 }}
             className="mb-4 text-sm uppercase tracking-[0.3em]"
             style={{ color: "var(--bat-primary)", fontFamily: "var(--bat-sans)" }}
           >
             Identity Dossier
-          </motion.p>
+          </m.p>
 
           {/* Heading */}
-          <motion.h2 variants={fadeIn} transition={{ duration: 0.6 }} className="bat-heading mb-12">
+          <m.h2 variants={fadeIn} transition={{ duration: 0.6 }} className="bat-heading mb-12">
             About Me
-          </motion.h2>
+          </m.h2>
 
           <div className="grid grid-cols-1 gap-16 lg:grid-cols-2">
             {/* Left: Bio */}
-            <motion.div variants={fadeIn} transition={{ duration: 0.6 }} className="space-y-6">
+            <m.div variants={fadeIn} transition={{ duration: 0.6 }} className="space-y-6">
               {/* Quote callout */}
               <blockquote
                 className="border-l-2 pl-6 text-lg italic"
@@ -112,10 +112,10 @@ export const BatDossier: FC = () => {
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </m.div>
 
             {/* Right: Skills Tags */}
-            <motion.div variants={fadeIn} transition={{ duration: 0.6, delay: 0.2 }}>
+            <m.div variants={fadeIn} transition={{ duration: 0.6, delay: 0.2 }}>
               <p
                 className="mb-6 text-sm uppercase tracking-[0.3em]"
                 style={{ color: "var(--bat-primary)", fontFamily: "var(--bat-sans)" }}
@@ -124,7 +124,7 @@ export const BatDossier: FC = () => {
               </p>
               <div className="flex flex-wrap gap-3">
                 {specialties.map((skill, i) => (
-                  <motion.span
+                  <m.span
                     key={skill}
                     initial={{ opacity: 0, scale: 0.8 }}
                     whileInView={{ opacity: 1, scale: 1 }}
@@ -139,7 +139,7 @@ export const BatDossier: FC = () => {
                     }}
                   >
                     {skill}
-                  </motion.span>
+                  </m.span>
                 ))}
               </div>
 
@@ -167,9 +167,9 @@ export const BatDossier: FC = () => {
                   </div>
                 ))}
               </div>
-            </motion.div>
+            </m.div>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );

@@ -1,5 +1,5 @@
 // components/_stores/chatbot-store.tsx
-import create from "zustand";
+import { create } from "zustand";
 
 export type ChatMessage = {
   id: string;

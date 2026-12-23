@@ -2,12 +2,13 @@ import { useIsGloballyMounted } from "components/_stores/is-globally-mounted-sto
 import { useTooltipStore } from "components/_stores/tooltip-store";
 
 import { Toast } from "components/toast";
+import { whenIdle } from "lib/when-idle";
 import dynamic from "next/dynamic";
 import { FC, PropsWithChildren, useEffect } from "react";
 import ReactTooltipType from "react-tooltip";
 //
 
-const ReactTooltip = dynamic(() => import("react-tooltip").then((mod) => mod), {
+const ReactTooltip = dynamic(() => whenIdle().then(() => import("react-tooltip")), {
   ssr: false,
 }) as typeof ReactTooltipType;
 

@@ -1,4 +1,4 @@
-import { TECH } from "content/tech-stack";
+import * as TECH from "content/tech-stack";
 import { Link } from "components/link";
 
 export const CV = {

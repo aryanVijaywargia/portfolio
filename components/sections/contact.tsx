@@ -1,16 +1,23 @@
 import { CONTACT } from "content/contact";
-import { motion, useInView } from "framer-motion";
+import { m, useInView, Variants } from "framer-motion";
 import { FC, FormEvent, ReactNode, useRef, useState } from "react";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { ContactHoneypot } from "components/contact-honeypot";
 
 const contactSchema = z.object({
-  name: z.string().min(1, "Name is required").min(2, "Name must be at least 2 characters"),
-  email: z.string().min(1, "Email is required").email("Invalid email address"),
+  name: z
+    .string()
+    .check(
+      z.minLength(1, "Name is required"),
+      z.minLength(2, "Name must be at least 2 characters")
+    ),
+  email: z.string().check(z.minLength(1, "Email is required"), z.email("Invalid email address")),
   message: z
     .string()
-    .min(1, "Message is required")
-    .min(10, "Message must be at least 10 characters"),
+    .check(
+      z.minLength(1, "Message is required"),
+      z.minLength(10, "Message must be at least 10 characters")
+    ),
 });
 
 type FormStatus = "idle" | "sending" | "success" | "error";
@@ -75,7 +82,7 @@ const containerVariants = {
   },
 };
 
-const leftPanelVariants = {
+const leftPanelVariants: Variants = {
   hidden: { opacity: 0, x: -30 },
   visible: {
     opacity: 1,
@@ -84,7 +91,7 @@ const leftPanelVariants = {
   },
 };
 
-const rightPanelVariants = {
+const rightPanelVariants: Variants = {
   hidden: { opacity: 0, x: 30 },
   visible: {
     opacity: 1,
@@ -217,7 +224,7 @@ const ContactInfoPanel: FC = () => {
 
       <div className="flex-1 px-4 pb-3 pt-4 font-mono text-[0.84rem] md:px-5 lg:px-5">
         {lineContents.map((line, i) => (
-          <motion.div
+          <m.div
             key={i}
             initial={{ clipPath: "inset(0 100% 0 0)", opacity: 0 }}
             animate={
@@ -232,17 +239,17 @@ const ContactInfoPanel: FC = () => {
             className="mobile-static-reveal"
           >
             <JsonLine num={i + 1}>{line.content}</JsonLine>
-          </motion.div>
+          </m.div>
         ))}
 
-        <motion.div
+        <m.div
           className="ml-[2.45rem] mt-1.5"
           initial={{ opacity: 0 }}
           animate={inView ? { opacity: 1 } : { opacity: 0 }}
           transition={{ duration: 0.2, delay: totalTypingTime }}
         >
           <span className="inline-block h-[2px] w-2.5 animate-blink bg-slate-900 d:bg-slate-200" />
-        </motion.div>
+        </m.div>
       </div>
     </div>
   );
@@ -466,7 +473,7 @@ const SendMessagePanel: FC = () => {
           </div>
 
           <div className="mt-2">
-            <motion.button
+            <m.button
               type="submit"
               disabled={status === "sending"}
               whileHover={{ scale: 1.02 }}
@@ -477,7 +484,7 @@ const SendMessagePanel: FC = () => {
                 <path d="M8 5v14l11-7z" />
               </svg>
               {status === "sending" ? "SENDING..." : "RUN SCRIPT"}
-            </motion.button>
+            </m.button>
           </div>
         </form>
       </div>
@@ -550,20 +557,20 @@ export const Contact: FC = () => {
         </header>
 
         {/* Two-panel layout */}
-        <motion.div
+        <m.div
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.2 }}
           className="mobile-static-reveal grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1fr)] lg:gap-8"
         >
-          <motion.div variants={leftPanelVariants} className="mobile-static-reveal flex">
+          <m.div variants={leftPanelVariants} className="mobile-static-reveal flex">
             <ContactInfoPanel />
-          </motion.div>
-          <motion.div variants={rightPanelVariants} className="mobile-static-reveal flex">
+          </m.div>
+          <m.div variants={rightPanelVariants} className="mobile-static-reveal flex">
             <SendMessagePanel />
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       </div>
     </section>
   );

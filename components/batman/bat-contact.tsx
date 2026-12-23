@@ -1,5 +1,5 @@
 import { FC, useState, FormEvent } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Link } from "components/link";
 import { ContactHoneypot } from "components/contact-honeypot";
 
@@ -49,27 +49,27 @@ export const BatContact: FC = () => {
   return (
     <section id="bat-contact" className="bat-section">
       <div className="mx-auto max-w-7xl px-6 md:px-10">
-        <motion.div
+        <m.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-100px" }}
           variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
         >
           {/* Section Label */}
-          <motion.p
+          <m.p
             variants={fadeIn}
             transition={{ duration: 0.5 }}
             className="mb-4 text-sm uppercase tracking-[0.3em]"
             style={{ color: "var(--bat-primary)", fontFamily: "var(--bat-sans)" }}
           >
             Begin Something
-          </motion.p>
+          </m.p>
 
-          <motion.h2 variants={fadeIn} transition={{ duration: 0.6 }} className="bat-heading mb-4">
+          <m.h2 variants={fadeIn} transition={{ duration: 0.6 }} className="bat-heading mb-4">
             Say Hi!
-          </motion.h2>
+          </m.h2>
 
-          <motion.p
+          <m.p
             variants={fadeIn}
             transition={{ duration: 0.5 }}
             className="mb-16 max-w-lg text-lg"
@@ -80,11 +80,11 @@ export const BatContact: FC = () => {
             }}
           >
             Tell me about your idea &amp; let&apos;s build something extraordinary together.
-          </motion.p>
+          </m.p>
 
           <div className="grid grid-cols-1 gap-16 lg:grid-cols-2">
             {/* Left: Contact Form */}
-            <motion.div variants={fadeIn} transition={{ duration: 0.6 }}>
+            <m.div variants={fadeIn} transition={{ duration: 0.6 }}>
               {submitted
                 ? <div className="bat-card p-10 text-center">
                     <p
@@ -189,10 +189,10 @@ export const BatContact: FC = () => {
                       </p>
                     )}
                   </form>}
-            </motion.div>
+            </m.div>
 
             {/* Right: Social Links */}
-            <motion.div
+            <m.div
               variants={fadeIn}
               transition={{ duration: 0.6, delay: 0.2 }}
               className="flex flex-col justify-between"
@@ -259,9 +259,9 @@ export const BatContact: FC = () => {
                   Open to remote &amp; hybrid opportunities
                 </p>
               </div>
-            </motion.div>
+            </m.div>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );

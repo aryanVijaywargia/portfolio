@@ -55,13 +55,12 @@ export const V2Header: FC = () => {
       }}
     >
       <div className="relative z-50 mx-auto flex h-[var(--v2-header-h)] max-w-[var(--v2-max-w)] items-center gap-3 px-[var(--v2-gutter)] v2md:gap-4">
-        <Link href={`${pagePath}#top`}>
-          <a
-            className="group/brand z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center text-[rgb(var(--v2-fg))]"
-            aria-label="Back to top"
-          >
-            <V2Brand />
-          </a>
+        <Link
+          href={`${pagePath}#top`}
+          className="group/brand z-10 inline-flex h-11 w-11 shrink-0 items-center justify-center text-[rgb(var(--v2-fg))]"
+          aria-label="Back to top"
+        >
+          <V2Brand />
         </Link>
 
         <nav className="hidden h-full min-w-0 flex-1 items-center justify-center gap-3 v2md:flex">
@@ -69,40 +68,40 @@ export const V2Header: FC = () => {
             const isActive = activeId === id;
             const isExpanded = isActive || hoveredId === id;
             return (
-              <Link key={id} href={`${pagePath}#${id}`}>
-                <a
-                  aria-current={isActive ? "location" : undefined}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    scrollToSection(id);
-                  }}
-                  onMouseEnter={() => setHoveredId(id)}
-                  onMouseLeave={() => setHoveredId((current) => (current === id ? null : current))}
-                  onFocus={() => setHoveredId(id)}
-                  onBlur={() => setHoveredId((current) => (current === id ? null : current))}
+              <Link
+                key={id}
+                href={`${pagePath}#${id}`}
+                aria-current={isActive ? "location" : undefined}
+                onClick={(event) => {
+                  event.preventDefault();
+                  scrollToSection(id);
+                }}
+                onMouseEnter={() => setHoveredId(id)}
+                onMouseLeave={() => setHoveredId((current) => (current === id ? null : current))}
+                onFocus={() => setHoveredId(id)}
+                onBlur={() => setHoveredId((current) => (current === id ? null : current))}
+                className={clsx(
+                  "group/nav relative flex h-10 min-w-[2.5rem] shrink-0 items-center justify-center rounded-full outline-none",
+                  "font-[family-name:var(--v2-font-mono)] text-[11px] uppercase tracking-[0.1em]",
+                  "transition-[background-color,color,box-shadow,padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+                  isActive
+                    ? "bg-[rgb(var(--v2-accent))] pl-3 pr-1 text-[rgb(var(--v2-btn-fg))] shadow-[inset_0_0_0_1px_rgb(var(--v2-accent))]"
+                    : "bg-[rgb(var(--v2-surface))] px-0 text-[rgb(var(--v2-fg-2))] shadow-[inset_0_0_0_1px_rgb(var(--v2-line-2))] hover:pl-3 hover:pr-1"
+                )}
+              >
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                {/* Collapsed to zero width at rest; the label stays in the
+                    accessibility tree either way. */}
+                <span
                   className={clsx(
-                    "group/nav relative flex h-10 min-w-[2.5rem] shrink-0 items-center justify-center rounded-full outline-none",
-                    "font-[family-name:var(--v2-font-mono)] text-[11px] uppercase tracking-[0.1em]",
-                    "transition-[background-color,color,box-shadow,padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
-                    isActive
-                      ? "bg-[rgb(var(--v2-accent))] pl-3 pr-1 text-[rgb(var(--v2-btn-fg))] shadow-[inset_0_0_0_1px_rgb(var(--v2-accent))]"
-                      : "bg-[rgb(var(--v2-surface))] px-0 text-[rgb(var(--v2-fg-2))] shadow-[inset_0_0_0_1px_rgb(var(--v2-line-2))] hover:pl-3 hover:pr-1"
+                    "overflow-hidden transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+                    isExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"
                   )}
                 >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  {/* Collapsed to zero width at rest; the label stays in the
-                      accessibility tree either way. */}
-                  <span
-                    className={clsx(
-                      "overflow-hidden transition-[max-width,opacity] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
-                      isExpanded ? "max-w-[7rem] opacity-100" : "max-w-0 opacity-0"
-                    )}
-                  >
-                    <span className="whitespace-nowrap px-2">{label}</span>
-                  </span>
-                </a>
+                  <span className="whitespace-nowrap px-2">{label}</span>
+                </span>
               </Link>
             );
           })}
@@ -134,10 +133,11 @@ export const V2Header: FC = () => {
 
           {/* Resume is the one call to action here, so it keeps a button
               silhouette rather than sitting in the icon row. */}
-          <Link href={resumeHref}>
-            <a className="ml-3 hidden whitespace-nowrap rounded-[var(--v2-radius-sm)] border border-[rgb(var(--v2-line-2))] bg-[rgb(var(--v2-surface))] px-4 py-1.5 text-sm font-medium tracking-tight text-[rgb(var(--v2-fg-2))] transition-colors hover:border-[rgb(var(--v2-accent))] hover:text-[rgb(var(--v2-accent))] v2sm:block">
-              Resume
-            </a>
+          <Link
+            href={resumeHref}
+            className="ml-3 hidden whitespace-nowrap rounded-[var(--v2-radius-sm)] border border-[rgb(var(--v2-line-2))] bg-[rgb(var(--v2-surface))] px-4 py-1.5 text-sm font-medium tracking-tight text-[rgb(var(--v2-fg-2))] transition-colors hover:border-[rgb(var(--v2-accent))] hover:text-[rgb(var(--v2-accent))] v2sm:block"
+          >
+            Resume
           </Link>
 
           <V2MobileNavButton open={menuOpen} setOpen={setMenuOpen} />

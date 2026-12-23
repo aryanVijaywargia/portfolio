@@ -55,10 +55,10 @@ export const Link: FC<LinkProps> = ({
         ? <NextLink
             {...nextLinkProps}
             href={typeof href === "string" ? href.replace(/^\/products\//gi, "/") : href}
+            onClick={handleClick}
+            {...AnchorProps}
           >
-            <a onClick={handleClick} {...AnchorProps}>
-              {children}
-            </a>
+            {children}
           </NextLink>
         : href
         ? <a

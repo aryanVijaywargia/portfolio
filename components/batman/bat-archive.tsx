@@ -1,5 +1,5 @@
 import { FC, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 import { Link } from "components/link";
 import { PROJECTS } from "content/projects";
 
@@ -18,33 +18,33 @@ export const BatArchive: FC = () => {
   return (
     <section id="bat-archive" className="bat-section">
       <div className="mx-auto max-w-7xl px-6 md:px-10">
-        <motion.div
+        <m.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-100px" }}
           variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
         >
           {/* Section Label */}
-          <motion.p
+          <m.p
             variants={fadeIn}
             transition={{ duration: 0.5 }}
             className="mb-4 text-sm uppercase tracking-[0.3em]"
             style={{ color: "var(--bat-primary)", fontFamily: "var(--bat-sans)" }}
           >
             Case Archive
-          </motion.p>
+          </m.p>
 
-          <motion.h2 variants={fadeIn} transition={{ duration: 0.6 }} className="bat-heading mb-16">
+          <m.h2 variants={fadeIn} transition={{ duration: 0.6 }} className="bat-heading mb-16">
             Projects
-          </motion.h2>
+          </m.h2>
 
           {/* Featured Project */}
-          <motion.div variants={fadeIn} transition={{ duration: 0.6 }}>
+          <m.div variants={fadeIn} transition={{ duration: 0.6 }}>
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
               {/* Main featured card */}
               <div className="lg:col-span-2">
                 <AnimatePresence mode="wait">
-                  <motion.div
+                  <m.div
                     key={activeIndex}
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
@@ -140,7 +140,7 @@ export const BatArchive: FC = () => {
                         </Link>
                       )}
                     </div>
-                  </motion.div>
+                  </m.div>
                 </AnimatePresence>
 
                 {/* Navigation controls */}
@@ -211,8 +211,8 @@ export const BatArchive: FC = () => {
                 ))}
               </div>
             </div>
-          </motion.div>
-        </motion.div>
+          </m.div>
+        </m.div>
       </div>
     </section>
   );

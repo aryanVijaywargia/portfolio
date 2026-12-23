@@ -1,6 +1,6 @@
 import { useAchievementActions } from "components/achievements";
 import { CheckIcon, ArrowRightIcon, ArrowPathIcon } from "@heroicons/react/24/outline";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, m } from "framer-motion";
 import { FC, FormEvent, useCallback, useRef, useState } from "react";
 import { useScrollGuard } from "./use-scroll-guard";
 import { useWarningDialog } from "./use-warning-dialog";
@@ -160,7 +160,7 @@ export const Quiz: FC = () => {
       <div className="mx-auto flex min-h-[calc(100svh-12rem)] max-w-4xl items-center">
         <AnimatePresence mode="wait">
           {phase === "intro" && (
-            <motion.div
+            <m.div
               key="intro"
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -184,11 +184,11 @@ export const Quiz: FC = () => {
                 <ArrowRightIcon className="h-4 w-4 transition-transform group-hfa:translate-x-1" />
               </button>
               <QuizNote />
-            </motion.div>
+            </m.div>
           )}
 
           {phase === "questions" && (
-            <motion.div
+            <m.div
               key={`question-${questionIndex}`}
               initial={{ opacity: 0, x: 28 }}
               animate={{ opacity: 1, x: 0 }}
@@ -202,7 +202,7 @@ export const Quiz: FC = () => {
                   {String(QUIZ_QUESTIONS.length).padStart(2, "0")}
                 </span>
                 <div className="h-px flex-1 overflow-hidden bg-slate-200 d:bg-slate-700">
-                  <motion.div
+                  <m.div
                     className="h-full origin-left bg-gradient-to-r from-cyan-500 to-blue-500"
                     initial={{ scaleX: questionIndex / QUIZ_QUESTIONS.length }}
                     animate={{ scaleX: (questionIndex + 1) / QUIZ_QUESTIONS.length }}
@@ -265,11 +265,11 @@ export const Quiz: FC = () => {
                   </button>
                 </div>
               </form>
-            </motion.div>
+            </m.div>
           )}
 
           {phase === "result" && (
-            <motion.div
+            <m.div
               key="result"
               initial={{ opacity: 0, scale: 0.96, y: 18 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -287,7 +287,7 @@ export const Quiz: FC = () => {
                 </span>
               </div>
               <div className="mt-6 h-1.5 max-w-xl overflow-hidden rounded-full bg-slate-200 d:bg-slate-700">
-                <motion.div
+                <m.div
                   initial={{ width: 0 }}
                   animate={{ width: `${scorePercent}%` }}
                   transition={{ delay: 0.15, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
@@ -306,14 +306,14 @@ export const Quiz: FC = () => {
                 Try again
               </button>
               <QuizNote />
-            </motion.div>
+            </m.div>
           )}
         </AnimatePresence>
       </div>
 
       <AnimatePresence>
         {warningOpen && (
-          <motion.div
+          <m.div
             {...warningDialog}
             className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/85 px-5 outline-none backdrop-blur-md"
             initial={{ opacity: 0 }}
@@ -323,7 +323,7 @@ export const Quiz: FC = () => {
             aria-labelledby="quiz-warning-title"
             onClick={closeWarning}
           >
-            <motion.div
+            <m.div
               initial={{ opacity: 0, y: 20, scale: 0.96 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -366,8 +366,8 @@ export const Quiz: FC = () => {
                   </button>
                 )}
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </section>

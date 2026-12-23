@@ -1,5 +1,5 @@
 import { FC, useEffect, useState } from "react";
-import { motion, useScroll, useTransform, useSpring, useReducedMotion } from "framer-motion";
+import { m, useScroll, useTransform, useSpring, useReducedMotion } from "framer-motion";
 import { usePortfolioMode } from "components/_stores/portfolio-mode-context";
 
 export const BatScrollFollower: FC = () => {
@@ -39,7 +39,7 @@ export const BatScrollFollower: FC = () => {
   if (mode !== "batman" || isMobile || prefersReducedMotion) return null;
 
   return (
-    <motion.div
+    <m.div
       className="pointer-events-none fixed z-[50]"
       style={{
         right: "8%",
@@ -64,7 +64,7 @@ export const BatScrollFollower: FC = () => {
       {/* Bat with fluttering wings using transforms */}
       <div style={{ position: "relative", width: "48px", height: "28px" }}>
         {/* Left wing */}
-        <motion.div
+        <m.div
           style={{
             position: "absolute",
             right: "50%",
@@ -89,10 +89,10 @@ export const BatScrollFollower: FC = () => {
               fillOpacity="0.7"
             />
           </svg>
-        </motion.div>
+        </m.div>
 
         {/* Right wing */}
-        <motion.div
+        <m.div
           style={{
             position: "absolute",
             left: "50%",
@@ -117,7 +117,7 @@ export const BatScrollFollower: FC = () => {
               fillOpacity="0.7"
             />
           </svg>
-        </motion.div>
+        </m.div>
 
         {/* Body (static center) */}
         <svg
@@ -145,6 +145,6 @@ export const BatScrollFollower: FC = () => {
           <circle cx="52" cy="15.5" r="1.2" fill="#041716" fillOpacity="0.9" />
         </svg>
       </div>
-    </motion.div>
+    </m.div>
   );
 };

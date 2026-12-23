@@ -1,5 +1,5 @@
-import { ImageProps } from "next/dist/client/future/image";
-import NextImage from "next/future/image";
+import { ImageProps } from "next/image";
+import NextImage from "next/image";
 import { FC } from "react";
 import { SetRequired } from "type-fest";
 

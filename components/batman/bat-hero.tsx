@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Link } from "components/link";
 import { Image } from "components/image";
 import AryanPortrait from "public/images/about/aryan-1.jpg";
@@ -31,7 +31,7 @@ export const BatHero: FC = () => {
       className="relative flex flex-col overflow-hidden"
       style={{ paddingTop: "6rem", paddingBottom: "4rem" }}
     >
-      <motion.div
+      <m.div
         initial="hidden"
         animate="visible"
         variants={stagger}
@@ -40,18 +40,18 @@ export const BatHero: FC = () => {
         {/* Top Row: Typography + Photo side by side */}
         <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-2">
           {/* Left: Oversized Typography */}
-          <motion.div variants={fadeIn} transition={{ duration: 0.7 }}>
-            <motion.p
+          <m.div variants={fadeIn} transition={{ duration: 0.7 }}>
+            <m.p
               variants={fadeIn}
               className="mb-6 text-sm uppercase tracking-[0.3em]"
               style={{ color: "var(--bat-fg-muted)", fontFamily: "var(--bat-sans)" }}
             >
               Aryan Vijaywargia
-            </motion.p>
+            </m.p>
 
             <div>
               {["IMAGINE.", "BUILD.", "DEPLOY.", "WOW."].map((word, i) => (
-                <motion.h1
+                <m.h1
                   key={word}
                   variants={fadeIn}
                   transition={{ duration: 0.6, delay: i * 0.08 }}
@@ -62,24 +62,20 @@ export const BatHero: FC = () => {
                   }}
                 >
                   {word}
-                </motion.h1>
+                </m.h1>
               ))}
             </div>
 
-            <motion.p
+            <m.p
               variants={fadeIn}
               transition={{ duration: 0.5, delay: 0.5 }}
               className="mt-6 max-w-md text-lg leading-relaxed"
               style={{ color: "var(--bat-fg-muted)", fontFamily: "var(--bat-sans)" }}
             >
               Fullstack Engineer & ML enthusiast crafting intelligent systems that push boundaries.
-            </motion.p>
+            </m.p>
 
-            <motion.div
-              variants={fadeIn}
-              transition={{ duration: 0.5, delay: 0.6 }}
-              className="mt-8"
-            >
+            <m.div variants={fadeIn} transition={{ duration: 0.5, delay: 0.6 }} className="mt-8">
               <Link
                 href="#bat-archive"
                 className="bat-nav-link"
@@ -92,11 +88,11 @@ export const BatHero: FC = () => {
               >
                 View My Work
               </Link>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
 
           {/* Right: Framed Photo */}
-          <motion.div
+          <m.div
             variants={fadeIn}
             transition={{ duration: 0.7, delay: 0.3 }}
             className="flex justify-center lg:justify-end"
@@ -137,11 +133,11 @@ export const BatHero: FC = () => {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </m.div>
         </div>
 
         {/* Bottom Row: Navigation Links */}
-        <motion.div
+        <m.div
           variants={fadeIn}
           transition={{ duration: 0.5, delay: 0.7 }}
           className="mt-16"
@@ -149,7 +145,7 @@ export const BatHero: FC = () => {
         >
           <nav className="flex flex-wrap gap-8 pt-8 md:gap-12">
             {navLinks.map(({ label, href }, i) => (
-              <motion.a
+              <m.a
                 key={label}
                 href={href}
                 className="bat-nav-link"
@@ -158,16 +154,16 @@ export const BatHero: FC = () => {
                 transition={{ duration: 0.4, delay: 0.8 + i * 0.1 }}
               >
                 {label}
-              </motion.a>
+              </m.a>
             ))}
           </nav>
-        </motion.div>
-      </motion.div>
+        </m.div>
+      </m.div>
 
       {/* Subtle floating particles (decorative) */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         {[...Array(5)].map((_, i) => (
-          <motion.div
+          <m.div
             key={i}
             className="absolute rounded-full"
             style={{

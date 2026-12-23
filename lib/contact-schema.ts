@@ -1,4 +1,5 @@
-import { z } from "zod";
+// The mini build has the same checks in a much smaller download.
+import * as z from "zod/mini";
 
 /**
  * Validation contract for the contact form, shared by any client that posts to
@@ -9,9 +10,9 @@ import { z } from "zod";
  * live site, so it is left as a deliberate follow-up.
  */
 export const contactSchema = z.object({
-  name: z.string().min(2).max(100),
-  email: z.string().email(),
-  message: z.string().min(10).max(5000),
+  name: z.string().check(z.minLength(2), z.maxLength(100)),
+  email: z.email(),
+  message: z.string().check(z.minLength(10), z.maxLength(5000)),
 });
 
 export type ContactStatus = "idle" | "sending" | "success" | "error";

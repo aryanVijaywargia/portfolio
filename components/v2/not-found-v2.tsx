@@ -60,13 +60,12 @@ export const ErrorPageLayout: FC<PropsWithChildren<{ footerNote?: ReactNode }>> 
       </Head>
       <header className="sticky top-0 z-20 border-b border-[rgb(var(--v2-line))] bg-[rgb(var(--v2-bg-blur))] backdrop-blur-lg">
         <div className="mx-auto flex max-w-[var(--v2-max-w)] items-center justify-between gap-3 px-[var(--v2-gutter)] py-3.5">
-          <Link href="/">
-            <a
-              className="group/brand flex items-center text-[rgb(var(--v2-fg))]"
-              aria-label="Back to home"
-            >
-              <V2Brand className="h-[30px] w-[30px]" />
-            </a>
+          <Link
+            href="/"
+            className="group/brand flex items-center text-[rgb(var(--v2-fg))]"
+            aria-label="Back to home"
+          >
+            <V2Brand className="h-[30px] w-[30px]" />
           </Link>
           <V2ThemeToggle />
         </div>

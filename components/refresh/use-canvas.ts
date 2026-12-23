@@ -18,7 +18,10 @@ export type Frame = {
 };
 
 /** Runs `draw` at the display's pace while the canvas is on screen. */
-export const useCanvas = (ref: RefObject<HTMLCanvasElement>, draw: (frame: Frame) => void) => {
+export const useCanvas = (
+  ref: RefObject<HTMLCanvasElement | null>,
+  draw: (frame: Frame) => void
+) => {
   const drawRef = useRef(draw);
   drawRef.current = draw;
   const calm = useReducedMotion();

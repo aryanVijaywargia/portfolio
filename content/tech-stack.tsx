@@ -1,3 +1,4 @@
+import { ComponentType } from "react";
 import { AiOutlineConsoleSql } from "@react-icons/all-files/ai/AiOutlineConsoleSql";
 import { FaAws } from "@react-icons/all-files/fa/FaAws";
 import { ImUpload } from "@react-icons/all-files/im/ImUpload";
@@ -82,381 +83,115 @@ import NextJs from "public/icons/tech-logos/nextjs.svg";
 import Express from "public/icons/tech-logos/express.svg";
 import Liquid from "public/icons/tech-logos/liquid.svg";
 
-export const TECH = {
-  shopify: {
-    name: "Shopify",
-    Icon: ({ className }) => <SiShopify className={className} />,
-  },
-  shopify_polaris: {
-    name: "Shopify Polaris",
-    Icon: ({ className }) => <SiShopify className={className} />,
-  },
-  vend: {
-    name: "Vend POS",
-    Icon: ({ className }) => <Vend className={className} />,
-  },
-  typescript: {
-    name: "TypeScript",
-    Icon: ({ className }) => <SiTypescript className={className} />,
-  },
-  vercel: {
-    name: "Vercel",
-    Icon: ({ className }) => <IoLogoVercel className={className} />,
-  },
-  netlify: {
-    name: "Netlify",
-    Icon: ({ className }) => <SiNetlify className={className} />,
-  },
-  sass: {
-    name: "Sass",
-    Icon: ({ className }) => <IoLogoSass className={className} />,
-  },
-  liquid: {
-    name: "Liquid",
-    Icon: ({ className }) => <Liquid className={className} />,
-  },
-  nextjs: {
-    name: "Next.js",
-    Icon: ({ className }) => <NextJs className={className} />,
-  },
-  markdown: {
-    name: "Markdown",
-    Icon: ({ className }) => <SiMarkdown className={className} />,
-  },
-  mdx: {
-    name: "Mdx",
-    Icon: ({ className }) => <Mdx className={className} />,
-  },
-  graphql: {
-    name: "GraphQL",
-    Icon: ({ className }) => <SiGraphql className={className} />,
-  },
-  reactjs: {
-    name: "React.js",
-    Icon: ({ className }) => <SiReact className={className} />,
-  },
-  tailwind: {
-    name: "TailwindCSS",
-    Icon: ({ className }) => <SiTailwindcss className={className} />,
-  },
-  prisma: {
-    name: "Prisma",
-    Icon: ({ className }) => <Prisma className={className} />,
-  },
-  planetscale: {
-    name: "PlanetScale",
-    Icon: ({ className }) => <PlanetScale className={className} />,
-  },
-  trpc: {
-    name: "Trpc",
-    Icon: ({ className }) => <Trpc className={className} />,
-  },
-  aws: {
-    name: "AWS",
-    Icon: ({ className }) => <FaAws className={className} />,
-  },
-  aws_amplify: {
-    name: "Aws Amplify",
-    Icon: ({ className }) => <AwsAmplify className={className} />,
-  },
-  aws_lambda: {
-    name: "Aws Lambda",
-    Icon: ({ className }) => <AwsLambda className={className} />,
-  },
-  axios: {
-    name: "Axios",
-    Icon: ({ className }) => <Axios className={className} />,
-  },
-  chrome: {
-    name: "Chrome",
-    Icon: ({ className }) => <SiGooglechrome className={className} />,
-  },
-  css_3: {
-    name: "CSS",
-    Icon: ({ className }) => <SiCss3 className={className} />,
-  },
-  emmet: {
-    name: "Emmet",
-    Icon: ({ className }) => <Emmet className={className} />,
-  },
-  eslint: {
-    name: "Eslint",
-    Icon: ({ className }) => <SiEslint className={className} />,
-  },
-  facebook: {
-    name: "Facebook",
-    Icon: ({ className }) => <SiFacebook className={className} />,
-  },
-  figma: {
-    name: "Figma",
-    Icon: ({ className }) => <SiFigma className={className} />,
-  },
-  sketch: {
-    name: "Sketch",
-    Icon: ({ className }) => <SiSketch className={className} />,
-  },
-  firebase: {
-    name: "Firebase",
-    Icon: ({ className }) => <SiFirebase className={className} />,
-  },
-  framer: {
-    name: "Framer",
-    Icon: ({ className }) => <SiFramer className={className} />,
-  },
-  git: {
-    name: "Git",
-    Icon: ({ className }) => <SiGit className={className} />,
-  },
-  github: {
-    name: "Github",
-    Icon: ({ className }) => <SiGithub className={className} />,
-  },
-  headlessui: {
-    name: "Headless Ui",
-    Icon: ({ className }) => <HeadlessUi className={className} />,
-  },
-  html_5: {
-    name: "HTML",
-    Icon: ({ className }) => <SiHtml5 className={className} />,
-  },
-  intellij_idea: {
-    name: "Intellij Idea",
-    Icon: ({ className }) => <SiIntellijidea className={className} />,
-  },
-  ionic: {
-    name: "Ionic",
-    Icon: ({ className }) => <SiIonic className={className} />,
-  },
-  javascript: {
-    name: "JavaScript",
-    Icon: ({ className }) => <SiJavascript className={className} />,
-  },
-  jest: {
-    name: "Jest",
-    Icon: ({ className }) => <SiJest className={className} />,
-  },
-  jsdom: {
-    name: "Jsdom",
-    Icon: ({ className }) => <Jsdom className={className} />,
-  },
-  mysql: {
-    name: "MySQL",
-    Icon: ({ className }) => <SiMysql className={className} />,
-  },
-  nodejs: {
-    name: "Node.js",
-    Icon: ({ className }) => <SiNodeDotJs className={className} />,
-  },
-  express: {
-    name: "Express",
-    Icon: ({ className }) => <Express className={className} />,
-  },
-  preact: {
-    name: "Preact",
-    Icon: ({ className }) => <Preact className={className} />,
-  },
-  prettier: {
-    name: "Prettier",
-    Icon: ({ className }) => <SiPrettier className={className} />,
-  },
-  react: {
-    name: "React.js",
-    Icon: ({ className }) => <SiReact className={className} />,
-  },
-  dev_tools: {
-    name: "Dev Tools",
-    Icon: ({ className }) => <MdDesktopMac className={className} />,
-  },
-  office: {
-    name: "MS Office",
-    Icon: ({ className }) => <SiMicrosoftoffice className={className} />,
-  },
-  react_query: {
-    name: "React Query",
-    Icon: ({ className }) => <ReactQuery className={className} />,
-  },
-  redis: {
-    name: "Redis",
-    Icon: ({ className }) => <SiRedis className={className} />,
-  },
-  remix: {
-    name: "Remix",
-    Icon: ({ className }) => <Remix className={className} />,
-  },
-  sendgrid: {
-    name: "SendGrid",
-    Icon: ({ className }) => <Sendgrid className={className} />,
-  },
-  stylelint: {
-    name: "Stylelint",
-    Icon: ({ className }) => <Stylelint className={className} />,
-  },
-  swc: {
-    name: "SWC",
-    Icon: ({ className }) => <Swc className={className} />,
-  },
-  tailwindcss: {
-    name: "Tailwindcss",
-    Icon: ({ className }) => <SiTailwindcss className={className} />,
-  },
-  takealot: {
-    name: "Takealot",
-    Icon: ({ className }) => <Takealot className={className} />,
-  },
-  turborepo: {
-    name: "Turborepo",
-    Icon: ({ className }) => <Turborepo className={className} />,
-  },
-  webpack: {
-    name: "Webpack",
-    Icon: ({ className }) => <SiWebpack className={className} />,
-  },
-  yarn: {
-    name: "Yarn",
-    Icon: ({ className }) => <SiYarn className={className} />,
-  },
-  npm: {
-    name: "NPM",
-    Icon: ({ className }) => <SiNpm className={className} />,
-  },
-  sql: {
-    name: "SQL",
-    Icon: ({ className }) => <AiOutlineConsoleSql className={className} />,
-  },
-  ruby: {
-    name: "Ruby",
-    Icon: ({ className }) => <SiRuby className={className} />,
-  },
-  php: {
-    name: "PHP",
-    Icon: ({ className }) => <SiPhp className={className} />,
-  },
-  illustrator: {
-    name: "Illustrator",
-    Icon: ({ className }) => <SiAdobeillustrator className={className} />,
-  },
-  photoshop: {
-    name: "Photoshop",
-    Icon: ({ className }) => <SiAdobephotoshop className={className} />,
-  },
-  postman: {
-    name: "Postman",
-    Icon: ({ className }) => <SiPostman className={className} />,
-  },
-  erply: {
-    Icon: null,
-    name: "Erply POS",
-  },
-  dear: {
-    Icon: null,
-    name: "Dear POS",
-  },
-  micros: {
-    Icon: null,
-    name: "Micros POS",
-  },
-  wordpress: {
-    name: "WordPress",
-    Icon: ({ className }) => <SiWordpress className={className} />,
-  },
-  ftp: {
-    name: "Ftp",
-    Icon: ({ className }) => <ImUpload className={className} />,
-  },
-  meta: {
-    name: "Meta Ads & Facebook Business suite",
-    Icon: ({ className }) => <ImUpload className={className} />,
-  },
-  google: {
-    name: "Google Ads, Merchant & Analytics",
-    Icon: ({ className }) => <ImUpload className={className} />,
-  },
-  instagram: {
-    name: "Instagram",
-    Icon: ({ className }) => <SiInstagram className={className} />,
-  },
-  omnisend: {
-    name: "Omnisend Email Marketing",
-    Icon: ({ className }) => <SiInstagram className={className} />,
-  },
-  asana: {
-    name: "Asana",
-    Icon: ({ className }) => <SiInstagram className={className} />,
-  },
-  clockify: {
-    name: "Clockify",
-    Icon: ({ className }) => <SiInstagram className={className} />,
-  },
-  msTeams: {
-    name: "Microsoft Teams",
-    Icon: ({ className }) => <SiMicrosoftteams className={className} />,
-  },
-  zoom: {
-    name: "Zoom",
-    Icon: ({ className }) => <SiInstagram className={className} />,
-  },
-  slack: {
-    name: "Slack",
-    Icon: ({ className }) => <SiInstagram className={className} />,
-  },
-  python: {
-    name: "Python",
-    Icon: ({ className }) => <SiPython className={className} />,
-  },
-  tensorflow: {
-    name: "TensorFlow",
-    Icon: ({ className }) => <SiTensorflow className={className} />,
-  },
-  pytorch: {
-    name: "PyTorch",
-    Icon: ({ className }) => <SiPytorch className={className} />,
-  },
-  angular: {
-    name: "Angular",
-    Icon: ({ className }) => <SiAngular className={className} />,
-  },
-  flask: {
-    name: "Flask",
-    Icon: ({ className }) => <SiFlask className={className} />,
-  },
-  go: {
-    name: "Go",
-    Icon: ({ className }) => <SiGo className={className} />,
-  },
-  csharp: {
-    name: "C#",
-    Icon: ({ className }) => <SiCsharp className={className} />,
-  },
-  cplusplus: {
-    name: "C/C++",
-    Icon: ({ className }) => <SiCplusplus className={className} />,
-  },
-  dotnet: {
-    name: ".NET",
-    Icon: ({ className }) => <SiDotNet className={className} />,
-  },
-  postgresql: {
-    name: "PostgreSQL",
-    Icon: ({ className }) => <SiPostgresql className={className} />,
-  },
-  mongodb: {
-    name: "MongoDB",
-    Icon: ({ className }) => <SiMongodb className={className} />,
-  },
-  elasticsearch: {
-    name: "Elasticsearch",
-    Icon: ({ className }) => <SiElasticsearch className={className} />,
-  },
-  kafka: {
-    name: "Kafka",
-    Icon: ({ className }) => <SiApachekafka className={className} />,
-  },
-  docker: {
-    name: "Docker",
-    Icon: ({ className }) => <SiDocker className={className} />,
-  },
-  kubernetes: {
-    name: "Kubernetes",
-    Icon: ({ className }) => <SiKubernetes className={className} />,
-  },
+type IconProps = { className?: string };
+
+const tech = <Name extends string>(name: Name, Glyph: ComponentType<IconProps>) => ({
+  name,
+  Icon: ({ className }: IconProps) => <Glyph className={className} />,
+});
+
+// One export per technology, each marked pure, so a page only downloads the
+// icons it uses. Import as `import * as TECH from "content/tech-stack"`.
+export const shopify = /* @__PURE__ */ tech("Shopify", SiShopify);
+export const shopify_polaris = /* @__PURE__ */ tech("Shopify Polaris", SiShopify);
+export const vend = /* @__PURE__ */ tech("Vend POS", Vend);
+export const typescript = /* @__PURE__ */ tech("TypeScript", SiTypescript);
+export const vercel = /* @__PURE__ */ tech("Vercel", IoLogoVercel);
+export const netlify = /* @__PURE__ */ tech("Netlify", SiNetlify);
+export const sass = /* @__PURE__ */ tech("Sass", IoLogoSass);
+export const liquid = /* @__PURE__ */ tech("Liquid", Liquid);
+export const nextjs = /* @__PURE__ */ tech("Next.js", NextJs);
+export const markdown = /* @__PURE__ */ tech("Markdown", SiMarkdown);
+export const mdx = /* @__PURE__ */ tech("Mdx", Mdx);
+export const graphql = /* @__PURE__ */ tech("GraphQL", SiGraphql);
+export const reactjs = /* @__PURE__ */ tech("React.js", SiReact);
+export const tailwind = /* @__PURE__ */ tech("TailwindCSS", SiTailwindcss);
+export const prisma = /* @__PURE__ */ tech("Prisma", Prisma);
+export const planetscale = /* @__PURE__ */ tech("PlanetScale", PlanetScale);
+export const trpc = /* @__PURE__ */ tech("Trpc", Trpc);
+export const aws = /* @__PURE__ */ tech("AWS", FaAws);
+export const aws_amplify = /* @__PURE__ */ tech("Aws Amplify", AwsAmplify);
+export const aws_lambda = /* @__PURE__ */ tech("Aws Lambda", AwsLambda);
+export const axios = /* @__PURE__ */ tech("Axios", Axios);
+export const chrome = /* @__PURE__ */ tech("Chrome", SiGooglechrome);
+export const css_3 = /* @__PURE__ */ tech("CSS", SiCss3);
+export const emmet = /* @__PURE__ */ tech("Emmet", Emmet);
+export const eslint = /* @__PURE__ */ tech("Eslint", SiEslint);
+export const facebook = /* @__PURE__ */ tech("Facebook", SiFacebook);
+export const figma = /* @__PURE__ */ tech("Figma", SiFigma);
+export const sketch = /* @__PURE__ */ tech("Sketch", SiSketch);
+export const firebase = /* @__PURE__ */ tech("Firebase", SiFirebase);
+export const framer = /* @__PURE__ */ tech("Framer", SiFramer);
+export const git = /* @__PURE__ */ tech("Git", SiGit);
+export const github = /* @__PURE__ */ tech("Github", SiGithub);
+export const headlessui = /* @__PURE__ */ tech("Headless Ui", HeadlessUi);
+export const html_5 = /* @__PURE__ */ tech("HTML", SiHtml5);
+export const intellij_idea = /* @__PURE__ */ tech("Intellij Idea", SiIntellijidea);
+export const ionic = /* @__PURE__ */ tech("Ionic", SiIonic);
+export const javascript = /* @__PURE__ */ tech("JavaScript", SiJavascript);
+export const jest = /* @__PURE__ */ tech("Jest", SiJest);
+export const jsdom = /* @__PURE__ */ tech("Jsdom", Jsdom);
+export const mysql = /* @__PURE__ */ tech("MySQL", SiMysql);
+export const nodejs = /* @__PURE__ */ tech("Node.js", SiNodeDotJs);
+export const express = /* @__PURE__ */ tech("Express", Express);
+export const preact = /* @__PURE__ */ tech("Preact", Preact);
+export const prettier = /* @__PURE__ */ tech("Prettier", SiPrettier);
+export const react = /* @__PURE__ */ tech("React.js", SiReact);
+export const dev_tools = /* @__PURE__ */ tech("Dev Tools", MdDesktopMac);
+export const office = /* @__PURE__ */ tech("MS Office", SiMicrosoftoffice);
+export const react_query = /* @__PURE__ */ tech("React Query", ReactQuery);
+export const redis = /* @__PURE__ */ tech("Redis", SiRedis);
+export const remix = /* @__PURE__ */ tech("Remix", Remix);
+export const sendgrid = /* @__PURE__ */ tech("SendGrid", Sendgrid);
+export const stylelint = /* @__PURE__ */ tech("Stylelint", Stylelint);
+export const swc = /* @__PURE__ */ tech("SWC", Swc);
+export const tailwindcss = /* @__PURE__ */ tech("Tailwindcss", SiTailwindcss);
+export const takealot = /* @__PURE__ */ tech("Takealot", Takealot);
+export const turborepo = /* @__PURE__ */ tech("Turborepo", Turborepo);
+export const webpack = /* @__PURE__ */ tech("Webpack", SiWebpack);
+export const yarn = /* @__PURE__ */ tech("Yarn", SiYarn);
+export const npm = /* @__PURE__ */ tech("NPM", SiNpm);
+export const sql = /* @__PURE__ */ tech("SQL", AiOutlineConsoleSql);
+export const ruby = /* @__PURE__ */ tech("Ruby", SiRuby);
+export const php = /* @__PURE__ */ tech("PHP", SiPhp);
+export const illustrator = /* @__PURE__ */ tech("Illustrator", SiAdobeillustrator);
+export const photoshop = /* @__PURE__ */ tech("Photoshop", SiAdobephotoshop);
+export const postman = /* @__PURE__ */ tech("Postman", SiPostman);
+export const erply = {
+  Icon: null,
+  name: "Erply POS",
 } as const;
+export const dear = {
+  Icon: null,
+  name: "Dear POS",
+} as const;
+export const micros = {
+  Icon: null,
+  name: "Micros POS",
+} as const;
+export const wordpress = /* @__PURE__ */ tech("WordPress", SiWordpress);
+export const ftp = /* @__PURE__ */ tech("Ftp", ImUpload);
+export const meta = /* @__PURE__ */ tech("Meta Ads & Facebook Business suite", ImUpload);
+export const google = /* @__PURE__ */ tech("Google Ads, Merchant & Analytics", ImUpload);
+export const instagram = /* @__PURE__ */ tech("Instagram", SiInstagram);
+export const omnisend = /* @__PURE__ */ tech("Omnisend Email Marketing", SiInstagram);
+export const asana = /* @__PURE__ */ tech("Asana", SiInstagram);
+export const clockify = /* @__PURE__ */ tech("Clockify", SiInstagram);
+export const msTeams = /* @__PURE__ */ tech("Microsoft Teams", SiMicrosoftteams);
+export const zoom = /* @__PURE__ */ tech("Zoom", SiInstagram);
+export const slack = /* @__PURE__ */ tech("Slack", SiInstagram);
+export const python = /* @__PURE__ */ tech("Python", SiPython);
+export const tensorflow = /* @__PURE__ */ tech("TensorFlow", SiTensorflow);
+export const pytorch = /* @__PURE__ */ tech("PyTorch", SiPytorch);
+export const angular = /* @__PURE__ */ tech("Angular", SiAngular);
+export const flask = /* @__PURE__ */ tech("Flask", SiFlask);
+export const go = /* @__PURE__ */ tech("Go", SiGo);
+export const csharp = /* @__PURE__ */ tech("C#", SiCsharp);
+export const cplusplus = /* @__PURE__ */ tech("C/C++", SiCplusplus);
+export const dotnet = /* @__PURE__ */ tech(".NET", SiDotNet);
+export const postgresql = /* @__PURE__ */ tech("PostgreSQL", SiPostgresql);
+export const mongodb = /* @__PURE__ */ tech("MongoDB", SiMongodb);
+export const elasticsearch = /* @__PURE__ */ tech("Elasticsearch", SiElasticsearch);
+export const kafka = /* @__PURE__ */ tech("Kafka", SiApachekafka);
+export const docker = /* @__PURE__ */ tech("Docker", SiDocker);
+export const kubernetes = /* @__PURE__ */ tech("Kubernetes", SiKubernetes);

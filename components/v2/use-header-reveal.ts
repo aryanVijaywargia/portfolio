@@ -2,7 +2,7 @@ import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { smoothScrollToElement } from "lib/smooth-scroll";
 
 type HeaderRevealOptions = {
-  headerRef: RefObject<HTMLElement>;
+  headerRef: RefObject<HTMLElement | null>;
   /** Selector for the hero block the header hides behind until scrolled past. */
   heroSelector: string;
   /** Section ids to scroll-spy, in document order. */
