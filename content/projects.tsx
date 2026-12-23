@@ -4,8 +4,6 @@ import { SiPython } from "@react-icons/all-files/si/SiPython";
 import { SiReact } from "@react-icons/all-files/si/SiReact";
 import { SiTypescript } from "@react-icons/all-files/si/SiTypescript";
 import { SiTensorflow } from "@react-icons/all-files/si/SiTensorflow";
-import { SiPytorch } from "@react-icons/all-files/si/SiPytorch";
-import { SiFlask } from "@react-icons/all-files/si/SiFlask";
 
 const TECH = {
   go: {
@@ -32,14 +30,6 @@ const TECH = {
     name: "TensorFlow",
     Icon: ({ className }: { className?: string }) => <SiTensorflow className={className} />,
   },
-  pytorch: {
-    name: "PyTorch",
-    Icon: ({ className }: { className?: string }) => <SiPytorch className={className} />,
-  },
-  flask: {
-    name: "Flask",
-    Icon: ({ className }: { className?: string }) => <SiFlask className={className} />,
-  },
 };
 
 export const PROJECTS = [
@@ -55,13 +45,13 @@ export const PROJECTS = [
       <>
         <p>
           Herdr Brain is a shared memory plugin for Claude Code and Codex in herdr, a terminal
-          workspace for coding agents. It captures lessons from sessions in herdr panes and
-          drafts items for review. Approved items reach new sessions of either agent.
+          workspace for coding agents. It captures lessons from sessions in herdr panes and drafts
+          items for review. Approved items reach new sessions of either agent.
         </p>
         <p>
           Built as a single Go binary with a local SQLite store and workspace or global memory
-          scopes. Hooks deliver approved items at session start for Claude Code and with the
-          first prompt for Codex.
+          scopes. Hooks deliver approved items at session start for Claude Code and with the first
+          prompt for Codex.
         </p>
       </>
     ),

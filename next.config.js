@@ -8,22 +8,18 @@ const withBundleAnalyzer = require("@next/bundle-analyzer")({
 const { siteUrl } = require("./site.config");
 
 module.exports = withBundleAnalyzer({
-  swcMinify: true,
   reactStrictMode: false,
   typescript: {
     // Pre-existing TS errors in unused components (portfolio-preview, resume, etc.)
     // TODO: fix these properly and remove this flag
     ignoreBuildErrors: true,
   },
-  experimental: {
-    // Compile for browsers with ES modules only, instead of down to IE11.
-    legacyBrowsers: false,
-    browsersListForSwc: true,
-  },
   images: {
     formats: ["image/avif", "image/webp"],
     dangerouslyAllowSVG: true,
-    domains: [
+    // 1 is the blurred stand-in that components/image shows while a photo loads.
+    qualities: [1, 75],
+    remotePatterns: [
       "assets.vercel.com",
       "avatars1.githubusercontent.com",
       "avatars.githubusercontent.com",
@@ -34,7 +30,7 @@ module.exports = withBundleAnalyzer({
       "images-na.ssl-images-amazon.com",
       "m.media-amazon.com",
       "via.placeholder.com",
-    ],
+    ].map((hostname) => ({ protocol: "https", hostname })),
   },
   async headers() {
     return [
@@ -49,10 +45,7 @@ module.exports = withBundleAnalyzer({
           { key: "Access-Control-Allow-Credentials", value: "true" },
           {
             key: "Access-Control-Allow-Origin",
-            value:
-              process.env.NODE_ENV === "production"
-                ? siteUrl
-                : "*",
+            value: process.env.NODE_ENV === "production" ? siteUrl : "*",
           },
           { key: "Access-Control-Allow-Methods", value: "GET,POST,OPTIONS" },
           {
@@ -66,6 +59,9 @@ module.exports = withBundleAnalyzer({
   },
   webpack: (config, { isServer, dev }) => {
     if (!isServer) {
+      // Wrap modules in plain functions. Chrome reads the contents of an arrow
+      // function twice, which adds up on phones for modules as big as react-dom.
+      config.output.environment = { ...config.output.environment, arrowFunction: false };
       config.resolve.fallback = {
         ...config.resolve.fallback,
         fs: false,
@@ -77,13 +73,15 @@ module.exports = withBundleAnalyzer({
       };
     }
 
-    const fileLoaderRule = config.module.rules.find((rule) => rule.test && rule.test.test(".svg"));
+    const fileLoaderRule = config.module.rules.find((rule) => rule.test?.test?.(".svg"));
     if (fileLoaderRule) {
       fileLoaderRule.exclude = /\.svg$/;
     }
     config.module.rules.push({
       test: /\.svg$/,
       loader: require.resolve("@svgr/webpack"),
+      // Lets a page leave out the icons it imports but never draws.
+      sideEffects: false,
     });
 
     return config;

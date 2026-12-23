@@ -1,4 +1,5 @@
 import { useResumeSectionInView } from "components/resume/use-resume-section-in-view";
+import { formatMonthYear, formatYear } from "lib/resume-date";
 
 export const ResumeSectionDateEvents = ({
   name,
@@ -16,7 +17,7 @@ export const ResumeSectionDateEvents = ({
   return (
     <main className="ml-0 spacing-1 md:ml-24 xl:ml-14 2xl:ml-12 print:!ml-12">
       <h3 className="items-baseline text-sm tracking-tight spacing-1 ">
-        <strong className="text-[17px] font-bold text-gray-900 d:text-gray-100 print:!text-[18px] print:!text-sm print:!font-semibold">
+        <strong className="text-[17px] font-bold text-gray-900 d:text-gray-100 print:!text-[18px] print:!font-semibold">
           {name}
         </strong>{" "}
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0 print:!text-[16px]">
@@ -44,27 +45,13 @@ export const ResumeSectionDateEvents = ({
         <div className="flex gap-2 whitespace-nowrap text-xs font-semibold text-gray-500 d:text-gray-400 md:hidden print:!hidden">
           {showDateRange
             ? <>
-                <span>
-                  {new Date(dateFrom)?.toLocaleDateString("en-GB", {
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </span>
+                <span>{formatMonthYear(dateFrom)}</span>
                 <span>-</span>
                 <span>
-                  {Date.now() > new Date(dateTo).getTime()
-                    ? new Date(dateTo)?.toLocaleDateString("en-GB", {
-                        month: "short",
-                        year: "numeric",
-                      })
-                    : "Current"}
+                  {Date.now() > new Date(dateTo).getTime() ? formatMonthYear(dateTo) : "Current"}
                 </span>
               </>
-            : <span>
-                {new Date(dateTo)?.toLocaleDateString("en-GB", {
-                  year: "numeric",
-                })}
-              </span>}
+            : <span>{formatYear(dateTo)}</span>}
         </div>
       </h3>
       {description ? <p className="text-sm leading-relaxed text-gray-600">{description}</p> : null}

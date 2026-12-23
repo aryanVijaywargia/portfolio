@@ -28,5 +28,7 @@ const REPEATS = new Set(["2022-01-01", "2022-05-01"]);
 export const COMMITS = Object.values(TIMELINEOBJECT)
   .flat()
   .filter(({ date }) => !REPEATS.has(date))
-  .sort((a, b) => a.date.localeCompare(b.date))
+  // ISO dates sort as plain text. localeCompare would load the browser's whole
+  // collation data here, which holds up the page for no gain.
+  .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
   .map((event) => ({ ...event, lane: BRANCHES[event.heading] ?? (1 as Lane) }));

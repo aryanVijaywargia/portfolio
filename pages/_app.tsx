@@ -8,7 +8,8 @@ import { isV2Route } from "components/v2/routes";
 import { SEO } from "content/seo";
 import { pagePathFromAsPath } from "lib/page-path";
 import dynamic from "next/dynamic";
-import { DefaultSeo } from "next-seo";
+import Head from "next/head";
+import { generateDefaultSeo } from "next-seo/pages";
 import { AppProps } from "next/app";
 import { useRouter } from "next/router";
 import { FC, PropsWithChildren, useEffect } from "react";
@@ -106,14 +107,13 @@ const AppShell: FC<{ pageProps: any; Component: any }> = ({ pageProps, Component
       data-v2={v2Variant ? "" : undefined}
       data-v2-variant={v2Variant}
     >
-      <DefaultSeo
-        {...SEO}
-        canonical={`${SEO.url}${canonicalPath}`}
-        twitter={SEO.twitter}
-        title={isBatman ? "Aryan Vijaywargia | The Dark Knight" : SEO.title}
-        description={SEO.description}
-        openGraph={SEO.openGraph}
-      />
+      <Head>
+        {generateDefaultSeo({
+          ...SEO,
+          canonical: `${SEO.url}${canonicalPath}`,
+          title: isBatman ? "Aryan Vijaywargia | The Dark Knight" : SEO.title,
+        })}
+      </Head>
       {isV2 ? null : isBatman ? <BatmanHeader /> : <Header />}
       <main className="relative z-10 min-h-screen print:!mx-auto print:!w-[1024px]">
         <Component {...pageProps} />

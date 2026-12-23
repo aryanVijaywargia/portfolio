@@ -1,4 +1,5 @@
-import { NextSeo } from "next-seo";
+import Head from "next/head";
+import { generateNextSeo } from "next-seo/pages";
 import type { InferGetStaticPropsType } from "next";
 import { FC } from "react";
 import { PortfolioV2 } from "components/v2/portfolio-v2";
@@ -11,7 +12,13 @@ const SignalPage: FC<InferGetStaticPropsType<typeof getStaticProps>> = ({
   initialScratchpadNotes,
 }) => (
   <>
-    <NextSeo title="Aryan Vijaywargia | Portfolio (Signal)" noindex nofollow />
+    <Head>
+      {generateNextSeo({
+        title: "Aryan Vijaywargia | Portfolio (Signal)",
+        noindex: true,
+        nofollow: true,
+      })}
+    </Head>
     <PortfolioV2 variant="signal" initialScratchpadNotes={initialScratchpadNotes} />
   </>
 );

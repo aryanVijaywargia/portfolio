@@ -1,6 +1,6 @@
 import dynamic from "next/dynamic";
 import { FC, useEffect, useState } from "react";
-import create from "zustand";
+import { create } from "zustand";
 
 type ToastType = {
   id: string;

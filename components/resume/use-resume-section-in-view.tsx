@@ -1,6 +1,5 @@
 import { CV } from "content/cv";
-import produce from "immer";
-import create from "zustand";
+import { create } from "zustand";
 
 export type ResumeSectionInViewStore = {
   sections: {
@@ -50,31 +49,33 @@ export const useResumeSectionInView = create<ResumeSectionInViewStore>((set) => 
   },
   filter: "relevant",
   selectFilter: (filter) => {
-    set(
-      produce((state) => {
-        state.filter = filter;
-      })
-    );
+    set({ filter: filter as ResumeSectionInViewStore["filter"] });
   },
   updateSection: (id, showing, centerVisible, fullyVisible) => {
-    set(
-      produce((state) => {
-        state.sections[id] = { showing, centerVisible, fullyVisible };
-      })
-    );
+    set((state) => {
+      const current = state.sections[id];
+      // Every section reports once on mount. Skipping the reports that change
+      // nothing saves re-rendering the whole resume while it loads.
+      if (
+        current?.showing === showing &&
+        current.centerVisible === centerVisible &&
+        current.fullyVisible === fullyVisible
+      ) {
+        return state;
+      }
+      return {
+        sections: { ...state.sections, [id]: { showing, centerVisible, fullyVisible } },
+      };
+    });
   },
   toggleSectionShowing: (id) => {
-    set(
-      produce((state) => {
-        state.sections[id].showing = !state.sections[id].showing;
-      })
-    );
+    set(({ sections }) => ({
+      sections: { ...sections, [id]: { ...sections[id], showing: !sections[id].showing } },
+    }));
   },
   showSection: (id) => {
-    set(
-      produce((state) => {
-        state.sections[id].showing = true;
-      })
-    );
+    set(({ sections }) => ({
+      sections: { ...sections, [id]: { ...sections[id], showing: true } },
+    }));
   },
 }));

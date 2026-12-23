@@ -24,7 +24,7 @@ const STEP_MS = 200;
  * reason.
  */
 export const useScrollRail = (
-  railRef: RefObject<HTMLElement>,
+  railRef: RefObject<HTMLElement | null>,
   { itemWidth, gapWidth, resetKey }: ScrollRailOptions
 ) => {
   const [nav, setNav] = useState({ prev: false, next: false });

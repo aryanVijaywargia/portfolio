@@ -1,6 +1,7 @@
 import type { NextPage } from "next";
 import dynamic from "next/dynamic";
-import { NextSeo } from "next-seo";
+import Head from "next/head";
+import { generateNextSeo } from "next-seo/pages";
 import { previewOnly } from "lib/preview-only";
 
 // Several parts count up to today, so the browser's clock draws them.
@@ -11,7 +12,13 @@ const Gallery = dynamic(
 
 const Page: NextPage & { hasOwnChrome?: boolean } = () => (
   <>
-    <NextSeo title="New components | Aryan Vijaywargia" noindex nofollow />
+    <Head>
+      {generateNextSeo({
+        title: "New components | Aryan Vijaywargia",
+        noindex: true,
+        nofollow: true,
+      })}
+    </Head>
     <Gallery />
   </>
 );

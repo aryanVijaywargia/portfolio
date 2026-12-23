@@ -241,10 +241,11 @@ export const V2Hero: FC<V2HeroProps> = ({ initialScratchpadNotes }) => {
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5">
-              <Link href={resumeHref}>
-                <a className="inline-flex items-center rounded-[var(--v2-radius-sm)] bg-[rgb(var(--v2-btn-bg))] px-[var(--v2-btn-px)] py-[var(--v2-btn-py)] text-sm font-[number:var(--v2-btn-weight)] tracking-[var(--v2-btn-tracking)] text-[rgb(var(--v2-btn-fg))]">
-                  {V2_HERO.cta.primary.label}
-                </a>
+              <Link
+                href={resumeHref}
+                className="inline-flex items-center rounded-[var(--v2-radius-sm)] bg-[rgb(var(--v2-btn-bg))] px-[var(--v2-btn-px)] py-[var(--v2-btn-py)] text-sm font-[number:var(--v2-btn-weight)] tracking-[var(--v2-btn-tracking)] text-[rgb(var(--v2-btn-fg))]"
+              >
+                {V2_HERO.cta.primary.label}
               </Link>
               <a
                 href={V2_HERO.cta.secondary.href}

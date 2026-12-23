@@ -1,7 +1,7 @@
 import { useAchievementActions } from "components/achievements";
 import { Link } from "components/link";
 import { EXPERIENCE_JOURNEY, ExperienceCompany, ExperienceKind } from "content/experience";
-import { AnimatePresence, motion, useInView } from "framer-motion";
+import { AnimatePresence, m, useInView } from "framer-motion";
 import clsx from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -372,7 +372,7 @@ function RoleDetail({ company }: { company: ExperienceCompany }) {
 
   return (
     <AnimatePresence mode="wait">
-      <motion.div
+      <m.div
         key={company.id}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -444,7 +444,7 @@ function RoleDetail({ company }: { company: ExperienceCompany }) {
         <div className="grid gap-3 xl:grid-cols-2">
           {company.achievements.map((achievement) => {
             return (
-              <motion.article
+              <m.article
                 layout
                 key={achievement.id}
                 role="button"
@@ -494,7 +494,7 @@ function RoleDetail({ company }: { company: ExperienceCompany }) {
                     Click to expand
                   </span>
                 </div>
-              </motion.article>
+              </m.article>
             );
           })}
         </div>
@@ -503,14 +503,14 @@ function RoleDetail({ company }: { company: ExperienceCompany }) {
           createPortal(
             <AnimatePresence>
               {expandedAchievement && (
-                <motion.div
+                <m.div
                   className="bg-slate-950/90 fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-md"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   onClick={() => setExpandedAchievementId(null)}
                 >
-                  <motion.article
+                  <m.article
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby={`${expandedAchievement.id}-title`}
@@ -575,13 +575,13 @@ function RoleDetail({ company }: { company: ExperienceCompany }) {
                         </span>
                       ))}
                     </div>
-                  </motion.article>
-                </motion.div>
+                  </m.article>
+                </m.div>
               )}
             </AnimatePresence>,
             document.body
           )}
-      </motion.div>
+      </m.div>
     </AnimatePresence>
   );
 }
@@ -613,7 +613,7 @@ export const Experience = () => {
         EXPERIENCE_THEME_CLASSES
       )}
     >
-      <motion.div
+      <m.div
         initial={{ opacity: 0, y: 18 }}
         animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
         transition={{ duration: 0.45, ease: "easeOut" }}
@@ -632,7 +632,7 @@ export const Experience = () => {
             <RoleDetail company={selectedCompany} />
           </div>
         </div>
-      </motion.div>
+      </m.div>
 
       <style jsx>{`
         .experience-layout {

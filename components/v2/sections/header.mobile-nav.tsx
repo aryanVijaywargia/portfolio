@@ -125,56 +125,55 @@ export const V2MobileNavPanel: FC<V2MobileNavPanelProps> = ({
       <section className="v2-scrollbar-none mt-28 max-h-[calc(100vh-7rem)] overflow-y-auto px-[var(--v2-gutter)] py-8">
         <nav className="relative flex flex-col gap-6">
           {SECTION_ROWS.map(({ id, label, alt, Icon }, index) => (
-            <Link key={id} href={`${pagePath}#${id}`}>
-              <a
-                aria-current={activeId === id ? "location" : undefined}
-                onClick={(event) => {
-                  event.preventDefault();
-                  setOpen(false);
-                  scrollToSection(id);
-                }}
-                className={clsx(
-                  ROW_CLASS,
-                  activeId === id
-                    ? "text-[rgb(var(--v2-accent))]"
-                    : "text-[rgb(var(--v2-fg-2))] hover:text-[rgb(var(--v2-accent))]"
-                )}
-              >
-                <span className={ROW_LABEL_CLASS} style={{ transition: rowTransition(index) }}>
-                  <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  {label}
-                </span>
-                <div className={ROW_RULE_CLASS} />
-                <small className={ROW_ALT_CLASS} style={{ transition: rowTransition(index) }}>
-                  {alt}
-                </small>
-              </a>
+            <Link
+              key={id}
+              href={`${pagePath}#${id}`}
+              aria-current={activeId === id ? "location" : undefined}
+              onClick={(event) => {
+                event.preventDefault();
+                setOpen(false);
+                scrollToSection(id);
+              }}
+              className={clsx(
+                ROW_CLASS,
+                activeId === id
+                  ? "text-[rgb(var(--v2-accent))]"
+                  : "text-[rgb(var(--v2-fg-2))] hover:text-[rgb(var(--v2-accent))]"
+              )}
+            >
+              <span className={ROW_LABEL_CLASS} style={{ transition: rowTransition(index) }}>
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                {label}
+              </span>
+              <div className={ROW_RULE_CLASS} />
+              <small className={ROW_ALT_CLASS} style={{ transition: rowTransition(index) }}>
+                {alt}
+              </small>
             </Link>
           ))}
 
-          <Link href={resumeHref}>
-            <a
-              onClick={() => setOpen(false)}
-              className={clsx(
-                ROW_CLASS,
-                "text-[rgb(var(--v2-fg-2))] hover:text-[rgb(var(--v2-accent))]"
-              )}
+          <Link
+            href={resumeHref}
+            onClick={() => setOpen(false)}
+            className={clsx(
+              ROW_CLASS,
+              "text-[rgb(var(--v2-fg-2))] hover:text-[rgb(var(--v2-accent))]"
+            )}
+          >
+            <span
+              className={ROW_LABEL_CLASS}
+              style={{ transition: rowTransition(SECTION_ROWS.length) }}
             >
-              <span
-                className={ROW_LABEL_CLASS}
-                style={{ transition: rowTransition(SECTION_ROWS.length) }}
-              >
-                <V2_NAV_RESUME.Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                {V2_NAV_RESUME.label}
-              </span>
-              <div className="mx-3 h-px flex-1 bg-[linear-gradient(90deg,var(--v2-nav-line),var(--v2-nav-line)_50%,transparent_0,transparent)] bg-[length:8px_1px] opacity-0 transition-opacity [.v2-nav-active_&]:opacity-70 [.v2-nav-active_&]:delay-500" />
-              <small
-                className="translate-x-[200%] text-[rgb(var(--v2-fg-4))] [.v2-nav-active_&]:translate-x-0"
-                style={{ transition: rowTransition(SECTION_ROWS.length) }}
-              >
-                {V2_NAV_RESUME.alt}
-              </small>
-            </a>
+              <V2_NAV_RESUME.Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {V2_NAV_RESUME.label}
+            </span>
+            <div className="mx-3 h-px flex-1 bg-[linear-gradient(90deg,var(--v2-nav-line),var(--v2-nav-line)_50%,transparent_0,transparent)] bg-[length:8px_1px] opacity-0 transition-opacity [.v2-nav-active_&]:opacity-70 [.v2-nav-active_&]:delay-500" />
+            <small
+              className="translate-x-[200%] text-[rgb(var(--v2-fg-4))] [.v2-nav-active_&]:translate-x-0"
+              style={{ transition: rowTransition(SECTION_ROWS.length) }}
+            >
+              {V2_NAV_RESUME.alt}
+            </small>
           </Link>
         </nav>
 

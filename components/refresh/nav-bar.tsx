@@ -58,8 +58,8 @@ export const NavBar: FC<NavBarProps> = ({ onByte }) => {
         >
           <SiGithub className="h-5 w-5" />
         </a>
-        <Link href="/resume">
-          <a className={`${styles.button} ${styles.outline} ${styles.small} ml-3`}>Resume</a>
+        <Link href="/resume" className={`${styles.button} ${styles.outline} ${styles.small} ml-3`}>
+          Resume
         </Link>
       </div>
     </div>

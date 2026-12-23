@@ -4,7 +4,7 @@ import { Font } from "components/_document/font";
 import Document, { Head, Html, Main, NextScript } from "next/document";
 
 class Root extends Document {
-  render(): JSX.Element {
+  render() {
     // language=JavaScript
     return (
       <Html lang="en">
@@ -18,10 +18,6 @@ class Root extends Document {
           />
           <Favicon />
           <Font />
-          <link
-            href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap"
-            rel="stylesheet"
-          />
         </Head>
         <body className="color-gray--slate bg-white [--line-color:theme(colors.gray.200/0.8)] d:bg-gray-900 d:bg-gradient-to-b d:from-black/40 d:to-black/40">
           <Main />

@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { formatMonthYear, formatYear } from "lib/resume-date";
 import { FC, ReactElement } from "react";
 
 type ResumeSectionDateSidebarProps = {
@@ -24,26 +25,16 @@ export const ResumeSectionDateSidebar: FC<ResumeSectionDateSidebarProps> = ({
               {showDateRange
                 ? <div className="spacing-1">
                     <div className="whitespace-nowrap xl:mr-2 print:!mr-0">
-                      {new Date(dateFrom)?.toLocaleDateString("en-GB", {
-                        month: "short",
-                        year: "numeric",
-                      })}
+                      {formatMonthYear(dateFrom)}
                       <span className="hidden xl:inline print:!inline"> -</span>
                     </div>
                     <div className="whitespace-nowrap">
                       {Date.now() > new Date(dateTo).getTime()
-                        ? new Date(dateTo)?.toLocaleDateString("en-GB", {
-                            month: "short",
-                            year: "numeric",
-                          })
+                        ? formatMonthYear(dateTo)
                         : "Current"}
                     </div>
                   </div>
-                : <span className="whitespace-nowrap">
-                    {new Date(dateTo)?.toLocaleDateString("en-GB", {
-                      year: "numeric",
-                    })}
-                  </span>}
+                : <span className="whitespace-nowrap">{formatYear(dateTo)}</span>}
             </>}
       </h3>
       <div className="absolute left-0 top-0 flex h-4 w-4 -translate-x-1/2 items-center justify-center rounded-full bg-gray-200 d:bg-gray-400">

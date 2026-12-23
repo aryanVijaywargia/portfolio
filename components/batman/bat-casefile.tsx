@@ -1,5 +1,5 @@
 import { FC, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { m, AnimatePresence } from "framer-motion";
 
 const fadeIn = {
   hidden: { opacity: 0, y: 20 },
@@ -149,25 +149,25 @@ export const BatCasefile: FC = () => {
   return (
     <section id="bat-casefile" className="bat-section">
       <div className="mx-auto max-w-7xl px-6 md:px-10">
-        <motion.div
+        <m.div
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, margin: "-100px" }}
           variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
         >
           {/* Section Label */}
-          <motion.p
+          <m.p
             variants={fadeIn}
             transition={{ duration: 0.5 }}
             className="mb-4 text-sm uppercase tracking-[0.3em]"
             style={{ color: "var(--bat-primary)", fontFamily: "var(--bat-sans)" }}
           >
             Case File
-          </motion.p>
+          </m.p>
 
-          <motion.h2 variants={fadeIn} transition={{ duration: 0.6 }} className="bat-heading mb-16">
+          <m.h2 variants={fadeIn} transition={{ duration: 0.6 }} className="bat-heading mb-16">
             Experience &amp; Qualifications
-          </motion.h2>
+          </m.h2>
 
           {/* Timeline */}
           <div className="relative">
@@ -179,7 +179,7 @@ export const BatCasefile: FC = () => {
 
             <div className="space-y-0">
               {caseEntries.map((entry, index) => (
-                <motion.div
+                <m.div
                   key={entry.id}
                   variants={fadeIn}
                   transition={{ duration: 0.5, delay: index * 0.08 }}
@@ -233,13 +233,13 @@ export const BatCasefile: FC = () => {
                         >
                           {entry.period}
                         </span>
-                        <motion.span
+                        <m.span
                           animate={{ rotate: expandedId === entry.id ? 180 : 0 }}
                           transition={{ duration: 0.3 }}
                           style={{ color: "var(--bat-primary)" }}
                         >
                           &#8964;
-                        </motion.span>
+                        </m.span>
                       </div>
                     </div>
 
@@ -250,7 +250,7 @@ export const BatCasefile: FC = () => {
                     {/* Expandable details */}
                     <AnimatePresence>
                       {expandedId === entry.id && (
-                        <motion.div
+                        <m.div
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
@@ -289,15 +289,15 @@ export const BatCasefile: FC = () => {
                               ))}
                             </div>
                           </div>
-                        </motion.div>
+                        </m.div>
                       )}
                     </AnimatePresence>
                   </div>
-                </motion.div>
+                </m.div>
               ))}
             </div>
           </div>
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );

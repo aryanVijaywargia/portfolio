@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { FC, useEffect, useState } from "react";
 
 type AnimatedRoleHeadingProps = {
@@ -50,7 +50,7 @@ export const AnimatedRoleHeading: FC<AnimatedRoleHeadingProps> = ({ name, roles 
         I&apos;m <strong>{name}</strong>,
         <span className="relative -my-[0.08em] block h-[2.16em] overflow-hidden py-[0.08em] sm:h-[1.16em]">
           <AnimatePresence initial={false}>
-            <motion.span
+            <m.span
               key={role}
               className="absolute inset-x-0 top-[0.08em] block will-change-[transform,opacity] sm:whitespace-nowrap"
               initial={ROLE_MOTION.initial}
@@ -66,7 +66,7 @@ export const AnimatedRoleHeading: FC<AnimatedRoleHeadingProps> = ({ name, roles 
                     <span className="block sm:inline"> Engineer.</span>
                   </>
                 : role}
-            </motion.span>
+            </m.span>
           </AnimatePresence>
         </span>
       </span>
