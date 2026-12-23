@@ -109,7 +109,7 @@ export const Header: FC = ({}) => {
     const isResume = router.pathname === "/resume";
 
     return (
-      <header className="fixed inset-x-0 top-0 z-50 h-20 border-b border-gray-200/70 bg-white/80 backdrop-blur-xl d:border-gray-700/60 d:bg-gray-900/80 print:hidden">
+      <header className="fixed inset-x-0 top-0 z-50 h-20 border-b border-gray-200/70 bg-white d:border-gray-700/60 d:bg-gray-900 print:hidden">
         <div className="mx-auto flex h-full max-w-6xl items-center px-4 md:px-8">
           <Link href="/" className="z-10 w-min" data-tip="Back to home" data-delay-show={500}>
             <span className="sr-only">Back to home</span>

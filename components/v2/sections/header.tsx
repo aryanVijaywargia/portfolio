@@ -44,7 +44,7 @@ export const V2Header: FC = () => {
       data-v2-header=""
       className={clsx(
         "fixed inset-x-0 top-0 z-50 w-full",
-        "border-b border-[rgb(var(--v2-line))] bg-[rgb(var(--v2-bg-blur))] backdrop-blur-lg",
+        "border-b border-[rgb(var(--v2-line))] bg-[rgb(var(--v2-bg))]",
         "transition-opacity duration-200 ease-linear",
         isVisible ? "pointer-events-auto" : "pointer-events-none invisible"
       )}

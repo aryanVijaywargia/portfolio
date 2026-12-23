@@ -17,7 +17,7 @@ const NO_SCRIPT_FALLBACK = `[data-v2]:not([data-v2-variant]){
   --v2-fg-4:100 116 139;--v2-line:226 232 240;--v2-line-2:203 213 225;
   --v2-accent:14 165 233;--v2-accent-soft:14 165 233 / 0.12;--v2-btn-bg:14 165 233;
   --v2-btn-fg:255 255 255;--v2-btn-image:none;--v2-glitch-2:236 72 153;
-  --v2-term-err:225 29 72;--v2-bg-blur:255 255 255 / 0.75;
+  --v2-term-err:225 29 72;
   --v2-radius-sm:6px;--v2-radius-md:10px;--v2-btn-weight:500;
 }`;
 
@@ -58,7 +58,7 @@ export const ErrorPageLayout: FC<PropsWithChildren<{ footerNote?: ReactNode }>> 
           <style dangerouslySetInnerHTML={{ __html: NO_SCRIPT_FALLBACK }} />
         </noscript>
       </Head>
-      <header className="sticky top-0 z-20 border-b border-[rgb(var(--v2-line))] bg-[rgb(var(--v2-bg-blur))] backdrop-blur-lg">
+      <header className="sticky top-0 z-20 border-b border-[rgb(var(--v2-line))] bg-[rgb(var(--v2-bg))]">
         <div className="mx-auto flex max-w-[var(--v2-max-w)] items-center justify-between gap-3 px-[var(--v2-gutter)] py-3.5">
           <Link
             href="/"

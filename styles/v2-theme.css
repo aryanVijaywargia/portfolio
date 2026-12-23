@@ -237,7 +237,6 @@ html.dark [data-v2-variant="signal"] {
   --v2-btn-bg: 217 242 75;
   --v2-btn-fg: 10 10 10;
   --v2-shadow: 0 30px 60px -34px rgb(0 0 0 / 1);
-  --v2-bg-blur: 10 10 10 / 0.72;
 }
 
 html:not(.dark)[data-v2-variant="signal"],
@@ -257,7 +256,6 @@ html:not(.dark) [data-v2-variant="signal"] {
   --v2-btn-bg: 17 17 16;
   --v2-btn-fg: 242 241 234;
   --v2-shadow: 0 26px 50px -34px rgb(0 0 0 / 0.3);
-  --v2-bg-blur: 242 241 234 / 0.75;
 }
 
 /* ---------- colour: graphite ---------- */
@@ -279,7 +277,6 @@ html.dark [data-v2-variant="graphite"] {
   --v2-btn-bg: 244 244 246;
   --v2-btn-fg: 14 14 16;
   --v2-shadow: 0 30px 60px -34px rgb(0 0 0 / 0.9);
-  --v2-bg-blur: 14 14 16 / 0.72;
 }
 
 html:not(.dark)[data-v2-variant="graphite"],
@@ -299,7 +296,6 @@ html:not(.dark) [data-v2-variant="graphite"] {
   --v2-btn-bg: 23 23 26;
   --v2-btn-fg: 243 242 239;
   --v2-shadow: 0 26px 50px -34px rgb(0 0 0 / 0.35);
-  --v2-bg-blur: 243 242 239 / 0.75;
 }
 
 /* ---------- colour: base ---------- */
@@ -326,7 +322,6 @@ html.dark [data-v2-variant="base"] {
   --v2-glitch-2: 236 72 153;
   --v2-term-err: 251 113 133;
   --v2-shadow: 0 30px 60px -34px rgb(0 0 0 / 0.9);
-  --v2-bg-blur: 14 19 31 / 0.72;
 }
 
 html:not(.dark)[data-v2-variant="base"],
@@ -349,7 +344,6 @@ html:not(.dark) [data-v2-variant="base"] {
   --v2-glitch-2: 236 72 153;
   --v2-term-err: 225 29 72;
   --v2-shadow: 0 26px 50px -34px rgb(15 23 42 / 0.3);
-  --v2-bg-blur: 255 255 255 / 0.75;
 }
 
 /* ---------- photo stack ---------- */
@@ -1143,9 +1137,8 @@ html.dark [data-v2][data-v2] .rick-ascii {
 }
 
 /* ---------- mobile performance ---------- */
-/* Carried over from the v1 mobile pass: full-width backdrop filters and
-   large off-screen sections are the two things that cost the most during
-   touch scrolling on this page shape. */
+/* Carried over from the v1 mobile pass: large off-screen sections are
+   expensive during touch scrolling on this page shape. */
 
 @media screen and (max-width: 767px) {
   @supports (content-visibility: auto) {
@@ -1153,12 +1146,6 @@ html.dark [data-v2][data-v2] .rick-ascii {
       content-visibility: auto;
       contain-intrinsic-size: auto 900px;
     }
-  }
-
-  [data-v2] [data-v2-header] {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    background: rgb(var(--v2-bg)) !important;
   }
 }
 
