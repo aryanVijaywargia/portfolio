@@ -64,8 +64,35 @@ export const useHeaderReveal = ({
       window.history.replaceState(window.history.state, "", target);
     };
 
+    /**
+     * Scroll-spy: the section whose top sits nearest the upper third of the
+     * viewport is the one the reader is looking at.
+     */
+    const findActiveSection = () => {
+      const anchor = window.innerHeight * 0.3;
+      let best = "";
+      let bestDistance = Infinity;
+      sectionIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        // Not reached yet, or already scrolled past.
+        if (rect.top > anchor || rect.bottom < 0) return;
+        const distance = anchor - rect.top;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = id;
+        }
+      });
+      return best;
+    };
+
     const update = () => {
       frame = null;
+
+      // Reads come before the writes below: measuring after them would make the
+      // browser restyle the page inside every scroll frame.
+      const active = scrollingRef.current ? null : findActiveSection();
 
       const translateY = Math.max(0, heroHeight - headerHeight - window.scrollY);
       const fadeDistance = Math.max(heroHeight * 0.3, 1);
@@ -86,29 +113,10 @@ export const useHeaderReveal = ({
         setIsVisible(visible);
       }
 
-      if (scrollingRef.current) return;
-
-      // Scroll-spy: the section whose top sits nearest the upper third of the
-      // viewport is the one the reader is looking at.
-      const anchor = window.innerHeight * 0.3;
-      let best = "";
-      let bestDistance = Infinity;
-      sectionIds.forEach((id) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        // Not reached yet, or already scrolled past.
-        if (rect.top > anchor || rect.bottom < 0) return;
-        const distance = anchor - rect.top;
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          best = id;
-        }
-      });
-      if (best !== lastActiveRef.current) {
-        lastActiveRef.current = best;
-        setActiveId(best);
-        syncHash(best);
+      if (active !== null && active !== lastActiveRef.current) {
+        lastActiveRef.current = active;
+        setActiveId(active);
+        syncHash(active);
       }
     };
 
