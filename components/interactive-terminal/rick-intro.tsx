@@ -62,6 +62,7 @@ export const RickIntro: FC<RickIntroProps> = ({ onComplete }) => {
   /** Whether new output should drag the view down with it. */
   const pinnedRef = useRef(true);
   const [isInView, setIsInView] = useState(true);
+  const isTyping = displayedText.length > 0;
 
   const handleComplete = useCallback(() => {
     if (completedRef.current) return;
@@ -153,9 +154,11 @@ export const RickIntro: FC<RickIntroProps> = ({ onComplete }) => {
     if (!wrapper || !pinnedRef.current) return;
     // Nothing is typed yet, and reading scrollHeight here would force a layout
     // of the whole page while it is still hydrating.
-    if (!displayedText && !completedLines.length) return;
+    if (!isTyping && !completedLines.length) return;
     wrapper.scrollTop = wrapper.scrollHeight;
-  }, [displayedText, completedLines, allDone]);
+    // Not on every character: a line has its full height from the start, and
+    // measuring forces a layout.
+  }, [isTyping, completedLines, allDone]);
 
   /**
    * Re-pins once the reader returns to the bottom, and lets go the moment they

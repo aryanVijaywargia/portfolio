@@ -1142,6 +1142,23 @@ html.dark [data-v2][data-v2] .rick-ascii {
   caret-color: rgb(var(--v2-accent));
 }
 
+/* ---------- header position ---------- */
+/* Written on every scroll frame by use-header-reveal. Only the header itself
+   reads them, so they must not inherit: otherwise each write restyles every
+   element inside it. */
+
+@property --v2-header-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --v2-header-opacity {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 /* ---------- mobile performance ---------- */
 /* Carried over from the v1 mobile pass: full-width backdrop filters and
    large off-screen sections are the two things that cost the most during
