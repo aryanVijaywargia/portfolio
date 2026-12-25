@@ -177,7 +177,7 @@ export const TIMELINEOBJECT = {
       Icon: ({ className = "" }) => <BoltIcon className={className} />,
     },
     {
-      date: "2025-09-01",
+      date: "2025-10-01",
       heading: "Continua launched",
       description:
         "Started Continua - a Go/Postgres durable execution engine purpose-built for AI agents, with event-sourced replay, byte-exact divergence detection, and a React time-travel trace debugger.",

@@ -126,9 +126,9 @@ export const EXPERIENCE_JOURNEY: ExperienceJourney = {
       company: "IHub-Data, IIIT Hyderabad",
       roleShort: "ML Intern",
       role: "Machine Learning Intern · TensorFlow / PyTorch / OpenCV / Flask",
-      period: "Jul 2022 - Jan 2023",
-      periodShort: "Jul '22 - Jan '23",
-      duration: "7 mo",
+      period: "Jul 2022 - Dec 2022",
+      periodShort: "Jul '22 - Dec '22",
+      duration: "6 mo",
       kind: "employment",
       accentKey: "secondary",
       links: [
@@ -139,7 +139,7 @@ export const EXPERIENCE_JOURNEY: ExperienceJourney = {
       ],
       timeline: {
         start: "2022-07-01",
-        end: "2023-01-01",
+        end: "2022-12-01",
         track: 1,
         rowLabel: "IHub-Data",
         barLabel: "ML Intern",

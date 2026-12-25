@@ -84,7 +84,7 @@ export const CV = {
     },
     {
       dateFrom: "2022-07-01",
-      dateTo: "2023-01-01",
+      dateTo: "2022-12-01",
       city: "Hyderabad",
       country: "India",
       company: "IHub-Data, IIIT Hyderabad",
@@ -174,7 +174,7 @@ export const CV = {
   ],
   projects: [
     {
-      dateFrom: "2025-09-01",
+      dateFrom: "2025-10-01",
       dateTo: "2099-12-31",
       city: "",
       country: "",
