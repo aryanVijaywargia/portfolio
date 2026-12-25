@@ -41,7 +41,7 @@ export const BYTE_KNOWLEDGE = `
 - Selected among 50 ML engineers from 20 countries for an Omdena resource project sponsored by EnergyHub - optimized EV distributed network service by analyzing EV charging data.
 - Designed clustering algorithms organizing unlabelled time-series data into clusters by electricity consumption profile - impacting 20+ business partners of C4Net and EnergyHub.
 
-## Side Project - Continua (Sep 2025 - Present)
+## Side Project - Continua (Oct 2025 - Present)
 - Go/Postgres durable execution engine purpose-built for AI agents - event-sourced replay with byte-exact divergence detection, FOR UPDATE SKIP LOCKED lease workers (consensus-free crash recovery), exponential-backoff retries, continue-as-new, and scope+key CAS dedup. p99 < 50 ms round-trip; recovery within one poll interval.
 - React trace debugger for agent workflows (built for time-travel replay over event-sourced history): virtualized 1K+ span waterfall, useDeferredValue JSON search across 5K-node trees, idempotency-aware retry-safety classifier, state-diff viewer, and per-span LLM token/cost attribution with a cumulative-cost step chart.
 - Python SDK with decorator-based agent tracing (ContextVar propagation, semantic decision/effect/tool events) and a remote activity worker (lease claim, 50% TTL heartbeats, SIGTERM drain) - River-backed ingest pipeline sustains p95 < 150 ms on 1 MB batches.

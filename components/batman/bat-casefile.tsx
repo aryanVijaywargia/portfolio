@@ -52,7 +52,7 @@ const caseEntries: CaseEntry[] = [
     id: "cf-003",
     title: "Founder / Builder",
     organization: "Continua",
-    period: "Sep 2025 - Present",
+    period: "Oct 2025 - Present",
     type: "project",
     description: "Go/Postgres durable execution engine purpose-built for AI agents",
     details: [
